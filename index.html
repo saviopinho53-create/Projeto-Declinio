@@ -140,6 +140,7 @@
           <p class="text-[11px] text-zinc-500">
             Mover = 1 ação (6m/4q). Recarregar = 1 ou 2 ações. Cada ataque após o 1º sofre -1 passo cumulativo.
           </p>
+          <div id="turn-archetype-hint" class="hidden text-[11px] font-mono text-emerald-300 bg-emerald-950/40 border border-emerald-800/60 rounded px-2.5 py-1"></div>
         </div>
 
         <!-- Resultado de Rolagem & Modificadores -->
@@ -172,6 +173,7 @@
           <div id="live-roll-output" class="pd-card rounded p-3 min-h-[76px] flex flex-col justify-center">
             <p class="text-xs text-zinc-500 text-center">Clique em qualquer Perícia, Atributo ou Arma para rolar (Atributo + Perícia).</p>
           </div>
+          <div id="roll-history-bar" class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-zinc-400"></div>
         </div>
       </div>
 
@@ -195,7 +197,7 @@
           <div id="condition-pips" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5"></div>
 
           <!-- Morrendo Banner -->
-          <div id="dying-banner" class="hidden rounded border border-red-600 bg-red-950/60 p-3 space-y-2">
+          <div id="dying-banner" class="hidden rounded border border-red-600 bg-red-950/70 p-3 space-y-2 pd-pulse-danger">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs font-semibold text-red-200">
                 ⚠ MORRENDO — Sobrevive por <span id="dying-max-rounds" class="font-mono font-bold text-white">3</span> rodadas (Rodada atual: <span id="dying-round-count" class="font-mono font-bold text-amber-300">0</span>)
@@ -337,15 +339,23 @@
         </div>
       </div>
 
-      <!-- Inventário & Arsenal (20 Slots) -->
-      <div class="pd-panel rounded-lg p-4 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="font-display text-lg font-bold uppercase tracking-wider text-white">
-              Inventário &amp; Arsenal (<span id="slots-usage-label">0 / 20</span> Slots)
-            </h2>
-            <p class="text-[11px] text-zinc-400">Consumíveis, munições e sucatas agrupam 10 por 1 slot (0,1/unid).</p>
+      <!-- Arsenal Equipado & Mochila (20 Slots) -->
+      <div class="pd-panel rounded-lg p-4 space-y-5">
+        <!-- Cabeçalho + Barra de Carga -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-3">
+          <div class="flex-1 min-w-[220px]">
+            <div class="flex items-center justify-between mb-1">
+              <h2 class="font-display text-lg font-bold uppercase tracking-wider text-white">
+                Arsenal Equipado &amp; Mochila
+              </h2>
+              <span id="slots-usage-label" class="font-mono text-xs font-bold text-emerald-400">0 / 20 Slots</span>
+            </div>
+            <div class="mini-bar-track h-2">
+              <div id="slots-progress-bar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
+            </div>
+            <p class="text-[11px] text-zinc-400 mt-1">Consumíveis, munições e sucatas agrupam 10 por 1 slot (0,1/unid).</p>
           </div>
+
           <div class="flex flex-wrap gap-2">
             <select id="catalog-category-filter" class="pd-input px-2.5 py-1.5 rounded text-xs">
               <option value="all">Todas Categorias</option>
@@ -365,15 +375,37 @@
           </div>
         </div>
 
-        <!-- Item customizado -->
-        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 pt-2 border-t border-zinc-800/80">
-          <input id="custom-item-name" type="text" class="pd-input col-span-2 px-2.5 py-1.5 rounded text-xs" placeholder="Item customizado..." />
-          <input id="custom-item-slots" type="number" step="0.1" min="0" value="1" class="pd-input px-2.5 py-1.5 rounded text-xs font-mono" placeholder="Slots" />
-          <input id="custom-item-prop" type="text" class="pd-input col-span-2 px-2.5 py-1.5 rounded text-xs" placeholder="Propriedades / Notas" />
-          <button id="btn-add-custom-item" class="pd-btn text-xs px-2.5 py-1.5 rounded">+ Custom</button>
+        <!-- ZONA 1: LOADOUT EQUIPADO -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-bold">⚔ Loadout Ativo (Equipado no Corpo)</span>
+          </div>
+          <div id="equipped-arsenal-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
         </div>
 
-        <div id="inventory-list" class="space-y-2"></div>
+        <!-- ZONA 2: MOCHILA & ESTOQUE -->
+        <div class="space-y-3 pt-3 border-t border-zinc-800/80">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-bold">🎒 Mochila &amp; Estoque</span>
+            <div id="inv-filter-pills" class="flex flex-wrap gap-1.5">
+              <button class="pd-btn px-2.5 py-1 rounded text-[11px] inv-pill active border-amber-500 text-amber-300" data-filter="all">Todos</button>
+              <button class="pd-btn px-2.5 py-1 rounded text-[11px] inv-pill" data-filter="weapons">Armas &amp; Explosivos</button>
+              <button class="pd-btn px-2.5 py-1 rounded text-[11px] inv-pill" data-filter="armor">Proteções</button>
+              <button class="pd-btn px-2.5 py-1 rounded text-[11px] inv-pill" data-filter="supplies">Suprimentos &amp; Munição</button>
+              <button class="pd-btn px-2.5 py-1 rounded text-[11px] inv-pill" data-filter="gear">Equipamentos &amp; Sucata</button>
+            </div>
+          </div>
+
+          <div id="inventory-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+
+          <!-- Item customizado -->
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 pt-2 border-t border-zinc-800/60">
+            <input id="custom-item-name" type="text" class="pd-input col-span-2 px-2.5 py-1.5 rounded text-xs" placeholder="Item customizado..." />
+            <input id="custom-item-slots" type="number" step="0.1" min="0" value="1" class="pd-input px-2.5 py-1.5 rounded text-xs font-mono" placeholder="Slots" />
+            <input id="custom-item-prop" type="text" class="pd-input col-span-2 px-2.5 py-1.5 rounded text-xs" placeholder="Propriedades / Notas" />
+            <button id="btn-add-custom-item" class="pd-btn text-xs px-2.5 py-1.5 rounded">+ Custom</button>
+          </div>
+        </div>
       </div>
 
       <!-- Notas do Personagem -->
@@ -604,13 +636,33 @@
   <!-- ==================== MODAIS ==================== -->
 
   <!-- MODAL: BIBLIOTECA DE SOBREVIVENTES -->
-  <div id="modal-library" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="pd-panel rounded-lg max-w-2xl w-full p-5 space-y-4 max-h-[85vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
-        <h3 class="font-display text-xl font-bold uppercase text-white">Sobreviventes Salvos</h3>
-        <button class="modal-close pd-btn px-2.5 py-1 rounded text-xs">✕</button>
+  <div id="modal-library" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="pd-panel rounded-lg max-w-4xl w-full p-4 sm:p-5 space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+        <div>
+          <h3 class="font-display text-xl font-bold uppercase text-white tracking-wider">Biblioteca de Sobreviventes</h3>
+          <p class="text-[11px] font-mono text-zinc-400">Gerencie fichas locais e sincronizadas na nuvem.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="lib-btn-new" class="pd-btn-primary px-3 py-1.5 rounded text-xs">+ Novo</button>
+          <button id="lib-btn-export-all" class="pd-btn px-2.5 py-1.5 rounded text-xs">📥 Backup Todos</button>
+          <button class="modal-close pd-btn px-2.5 py-1.5 rounded text-xs">✕</button>
+        </div>
       </div>
-      <div id="library-list" class="space-y-2 overflow-y-auto scroll-thin flex-1"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+        <input id="lib-search" type="text" class="pd-input sm:col-span-5 px-3 py-1.5 rounded text-xs" placeholder="Buscar por nome ou jogador..." />
+        <select id="lib-filter-arch" class="pd-input sm:col-span-4 px-2.5 py-1.5 rounded text-xs">
+          <option value="all">Todos os Arquétipos</option>
+        </select>
+        <select id="lib-sort" class="pd-input sm:col-span-3 px-2.5 py-1.5 rounded text-xs">
+          <option value="recent">Mais Recentes</option>
+          <option value="name">Nome (A–Z)</option>
+          <option value="evo">Maior Evolução</option>
+        </select>
+      </div>
+
+      <div id="library-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 overflow-y-auto scroll-thin flex-1 pr-1"></div>
     </div>
   </div>
 
