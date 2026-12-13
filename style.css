@@ -1,0 +1,195 @@
+/* ============================================================================
+   PROJETO: DECLÍNIO — BIO-TACTICAL ZOMBIE SURVIVAL UI
+   ============================================================================ */
+:root {
+  --bg-void: #07080a;
+  --bg-panel: #101216;
+  --bg-card: #16191f;
+  --bg-elevated: #1d2129;
+  --border-subtle: #272c36;
+  --border-strong: #3a4150;
+  --text-main: #eef0f4;
+  --text-muted: #9ca3af;
+  --text-dim: #6b7280;
+  --accent-amber: #f59e0b;
+  --accent-rust: #ea580c;
+  --accent-blood: #dc2626;
+  --accent-crimson: #ef4444;
+  --accent-bio: #10b981;
+  --accent-cyan: #06b6d4;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background-color: var(--bg-void);
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(220, 38, 38, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(245, 158, 11, 0.06) 0%, transparent 45%),
+    linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+  color: var(--text-main);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+}
+
+.font-display {
+  font-family: 'Barlow Condensed', 'Oswald', system-ui, sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.pd-panel {
+  background: linear-gradient(180deg, rgba(22, 25, 31, 0.96), rgba(14, 16, 20, 0.98));
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.pd-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.pd-input {
+  background-color: #0b0d10;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pd-input:focus {
+  outline: none;
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.15);
+}
+
+.pd-btn {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text-main);
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.pd-btn:hover:not(:disabled) {
+  border-color: var(--accent-amber);
+  background-color: #252a34;
+}
+
+.pd-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pd-btn-primary {
+  background: linear-gradient(135deg, #b91c1c, #dc2626);
+  border: 1px solid #ef4444;
+  color: #fff;
+  font-weight: 700;
+}
+
+.pd-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #dc2626, #ef4444);
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.35);
+}
+
+.pd-btn-amber {
+  background: linear-gradient(135deg, #b45309, #d97706);
+  border: 1px solid #f59e0b;
+  color: #0a0b0d;
+  font-weight: 800;
+}
+
+.pd-btn-amber:hover:not(:disabled) {
+  background: linear-gradient(135deg, #d97706, #f59e0b);
+}
+
+.tab-btn.active {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.22), rgba(245, 158, 11, 0.16));
+  border-color: var(--accent-amber);
+  color: #fff;
+  box-shadow: inset 0 -2px 0 var(--accent-amber);
+}
+
+/* Segmented Condition & Panic Bars */
+.pip-box {
+  height: 26px;
+  border: 1px solid #374151;
+  background-color: #0b0d10;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b7280;
+}
+
+.pip-box:hover {
+  border-color: #9ca3af;
+}
+
+.pip-box.cond-filled {
+  background: linear-gradient(180deg, #ef4444, #991b1b);
+  border-color: #f87171;
+  color: #fff;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
+}
+
+.pip-box.panic-filled {
+  background: linear-gradient(180deg, #f59e0b, #92400e);
+  border-color: #fbbf24;
+  color: #0b0d10;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+}
+
+.pip-box.action-ready {
+  background: linear-gradient(180deg, #10b981, #047857);
+  border-color: #34d399;
+  color: #052e16;
+}
+
+.pip-box.action-spent {
+  background-color: #111317;
+  border-color: #272c36;
+  color: #4b5563;
+  text-decoration: line-through;
+}
+
+/* Hazard stripe accent */
+.hazard-bar {
+  height: 4px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #f59e0b,
+    #f59e0b 8px,
+    #111317 8px,
+    #111317 16px
+  );
+}
+
+.scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-thin::-webkit-scrollbar-track { background: #0b0d10; }
+.scroll-thin::-webkit-scrollbar-thumb { background: #374151; border-radius: 3px; }
+.scroll-thin::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+
+/* Print rules */
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  .no-print { display: none !important; }
+  .print-show-all { display: block !important; }
+  .pd-panel, .pd-card {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #999 !important;
+    box-shadow: none !important;
+  }
+  .page-break { page-break-before: always; }
+}
