@@ -68,6 +68,8 @@ let masterState = {
 
 let creatorDraft = null;
 let creatorStep = 1;
+let rollHistory = [];
+let invFilter = 'all';
 
 // =============================================================================
 // UTILITÁRIOS DE DADOS & REGRAS
@@ -428,6 +430,26 @@ function performSkillRoll(label, attrId, skillId, extraSteps = 0, extraFlat = 0)
     `;
   }
 
+  rollHistory.unshift({ label, total, ra, rb, success, isCrit, isFumble });
+  if (rollHistory.length > 5) rollHistory.pop();
+  const histBar = document.getElementById('roll-history-bar');
+  if (histBar) {
+    histBar.innerHTML =
+      '<span class="text-zinc-500">Recentes:</span>' +
+      rollHistory
+        .map((h) => {
+          const cls = h.isCrit
+            ? 'border-emerald-500 text-emerald-300'
+            : h.isFumble
+            ? 'border-red-500 text-red-300'
+            : h.success
+            ? 'border-zinc-700 text-zinc-200'
+            : 'border-red-900/70 text-red-400';
+          return `<span class="px-2 py-0.5 rounded bg-zinc-900 border ${cls}">${escapeHtml(h.label.split(':')[0])}: <strong>${h.total}</strong></span>`;
+        })
+        .join('');
+  }
+
   return { total, ra, rb, r1, r2, isCrit, isFumble, success };
 }
 
@@ -464,6 +486,22 @@ function renderPage1() {
   document.getElementById('multi-attack-count').textContent = atkCount;
   const penalty = atkCount > 0 ? `-${atkCount} passo(s)` : '0 passo';
   document.getElementById('multi-attack-penalty').textContent = `(Próx: ${penalty})`;
+
+  const archHint = document.getElementById('turn-archetype-hint');
+  if (archHint) {
+    if (char.archetype === 'soldado') {
+      archHint.textContent = '★ Soldado: ignora -1 passo no 2º ataque com arma de fogo no turno.';
+      archHint.classList.remove('hidden');
+    } else if (char.archetype === 'paramedico') {
+      archHint.textContent = '★ Paramédico: estabilizar Morrendo e usar Kit Médico custam apenas 1 ação.';
+      archHint.classList.remove('hidden');
+    } else if (char.archetype === 'bombeiro') {
+      archHint.textContent = '★ Bombeiro: ignora dano na Condição ao Arrombar (+1 passo Atletismo).';
+      archHint.classList.remove('hidden');
+    } else {
+      archHint.classList.add('hidden');
+    }
+  }
 
   // Limiares & Condição
   const [m, mod, sev] = getThresholds(char);
@@ -523,10 +561,17 @@ function renderPage1() {
   const weapons = (char.inventory || []).filter(
     (i) => i.equipped && (i.category === 'Arma Branca' || i.category === 'Arma à Distância' || i.category === 'Explosivo')
   );
-  if (weapons.length === 0) {
-    quickWep.innerHTML = `<div class="text-[11px] text-zinc-500 italic">Nenhuma arma equipada. Desarmado: 1 ação, Físico + Briga (Dano = RB).</div>`;
-  } else {
-    quickWep.innerHTML = weapons
+  const unarmedBtn = `
+    <div class="pd-card rounded px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs border-zinc-800/80">
+      <div class="truncate">
+        <span class="font-semibold text-zinc-200">Ataque Desarmado</span>
+        <span class="text-[10px] font-mono text-zinc-400 ml-1">1 ação · Dano = RB</span>
+      </div>
+      <button id="btn-unarmed-atk" class="pd-btn px-2 py-0.5 rounded text-[11px]">👊 Soco/Briga</button>
+    </div>`;
+
+  quickWep.innerHTML =
+    weapons
       .map((w) => {
         const calib = Number(w.calib || 0);
         const ammoBadge = w.cap ? `<span class="font-mono text-[10px] text-amber-300">${w.ammo ?? w.cap}/${w.cap}</span>` : '';
@@ -543,8 +588,7 @@ function renderPage1() {
             </div>
           </div>`;
       })
-      .join('');
-  }
+      .join('') + unarmedBtn;
 
   // Atributos & 47 Perícias
   renderAttributesAndSkills();
@@ -698,69 +742,165 @@ function renderInventory() {
   const char = getActiveSurvivor();
   const slotStats = getSlotStats(char);
   const label = document.getElementById('slots-usage-label');
-  label.textContent = `${slotStats.used} / ${slotStats.max}`;
-  label.className = slotStats.used > slotStats.max ? 'text-red-400 font-bold' : 'text-emerald-400 font-bold';
+  label.textContent = `${slotStats.used} / ${slotStats.max} Slots`;
+  const pct = Math.min(100, Math.round((slotStats.used / slotStats.max) * 100));
+  const bar = document.getElementById('slots-progress-bar');
+  if (slotStats.used > slotStats.max) {
+    label.className = 'font-mono text-xs font-bold text-red-400';
+    if (bar) {
+      bar.style.width = '100%';
+      bar.className = 'h-full bg-red-500 transition-all duration-200';
+    }
+  } else if (pct >= 80) {
+    label.className = 'font-mono text-xs font-bold text-amber-400';
+    if (bar) {
+      bar.style.width = `${pct}%`;
+      bar.className = 'h-full bg-amber-500 transition-all duration-200';
+    }
+  } else {
+    label.className = 'font-mono text-xs font-bold text-emerald-400';
+    if (bar) {
+      bar.style.width = `${pct}%`;
+      bar.className = 'h-full bg-emerald-500 transition-all duration-200';
+    }
+  }
 
-  const list = document.getElementById('inventory-list');
   const inv = char.inventory || [];
-  if (inv.length === 0) {
-    list.innerHTML = `<div class="text-xs text-zinc-500 italic">Inventário vazio.</div>`;
+
+  // ZONA 1: LOADOUT ATIVO (EQUIPADO)
+  const eqGrid = document.getElementById('equipped-arsenal-grid');
+  const equippedItems = inv.filter((i) => i.equipped);
+  if (eqGrid) {
+    if (equippedItems.length === 0) {
+      eqGrid.innerHTML = `<div class="col-span-full pd-card rounded p-3 text-xs text-zinc-500 italic text-center">Nenhum item equipado. Equipe armas, explosivos ou proteções da mochila abaixo.</div>`;
+    } else {
+      eqGrid.innerHTML = equippedItems
+        .map((item) => {
+          const isArmor = item.category === 'Proteção';
+          const isWeapon = item.category === 'Arma Branca' || item.category === 'Arma à Distância' || item.category === 'Explosivo';
+          const calib = Number(item.calib || 0);
+          const dmgTotal = Number(item.dmgBonus || 0) + calib;
+          const ammoCur = item.ammo ?? item.cap ?? 0;
+          const ammoPct = item.cap ? Math.min(100, Math.round((ammoCur / item.cap) * 100)) : 0;
+
+          return `
+            <div class="pd-card pd-card-hover rounded-lg p-3 space-y-2.5 border-amber-500/50 bg-[#181b22] flex flex-col justify-between">
+              <div class="space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-display text-base font-bold text-white leading-tight">${escapeHtml(item.name)}</div>
+                    <div class="text-[10px] font-mono uppercase tracking-wide ${isArmor ? 'text-cyan-400' : 'text-amber-400'}">${escapeHtml(item.category)}</div>
+                  </div>
+                  <button class="pd-btn px-2 py-0.5 rounded text-[10px] text-zinc-300 item-equip-btn" data-uid="${item.uid}" title="Guardar na Mochila">Desequipar</button>
+                </div>
+
+                ${
+                  isArmor
+                    ? `<div class="flex flex-wrap gap-1.5 text-[11px] font-mono">
+                        ${item.thresholdBonus ? `<span class="px-1.5 py-0.5 rounded bg-zinc-900 text-emerald-300">+${item.thresholdBonus} Limiares</span>` : ''}
+                        ${item.severoExtra ? `<span class="px-1.5 py-0.5 rounded bg-zinc-900 text-amber-300">+${item.severoExtra} Severo</span>` : ''}
+                        ${item.guardBonus ? `<span class="px-1.5 py-0.5 rounded bg-zinc-900 text-cyan-300">+${item.guardBonus} Guarda</span>` : ''}
+                      </div>`
+                    : `<div class="flex flex-wrap gap-1.5 text-[11px] font-mono">
+                        <span class="px-1.5 py-0.5 rounded bg-zinc-900 text-red-300">Dano: RB${dmgTotal > 0 ? `+${dmgTotal}` : ''}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-300">Saque ${item.drawCost ?? 1} · Atq ${item.attackCost ?? 1}${item.reloadCost ? ` · Rec ${item.reloadCost}` : ''}</span>
+                      </div>`
+                }
+
+                <div class="text-[11px] text-zinc-400 leading-snug">${escapeHtml(item.prop || '')}</div>
+              </div>
+
+              ${
+                isWeapon
+                  ? `<div class="space-y-2 pt-2 border-t border-zinc-800/80">
+                      ${
+                        item.cap
+                          ? `<div>
+                              <div class="flex items-center justify-between text-[11px] font-mono mb-1">
+                                <span class="text-zinc-400">Munição</span>
+                                <span class="text-amber-300 font-bold">${ammoCur} / ${item.cap}</span>
+                              </div>
+                              <div class="mini-bar-track"><div class="mini-bar-fill-panic" style="width:${ammoPct}%"></div></div>
+                            </div>`
+                          : ''
+                      }
+                      <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        ${
+                          item.category !== 'Explosivo'
+                            ? `<label class="flex items-center gap-1 text-[11px] text-zinc-400 font-mono">
+                                Calib:
+                                <select class="pd-input px-1.5 py-0.5 rounded text-[11px] item-calib-select" data-uid="${item.uid}">
+                                  ${[0, 1, 2, 3, 4].map((v) => `<option value="${v}" ${calib === v ? 'selected' : ''}>+${v}</option>`).join('')}
+                                </select>
+                              </label>`
+                            : '<span></span>'
+                        }
+                        <div class="flex gap-1">
+                          <button class="pd-btn-primary px-2.5 py-1 rounded text-[11px] quick-atk-btn" data-uid="${item.uid}">🎲 Atacar</button>
+                          ${item.cap ? `<button class="pd-btn px-2 py-1 rounded text-[11px] quick-reload-btn" data-uid="${item.uid}">↻ Rec.</button>` : ''}
+                        </div>
+                      </div>
+                    </div>`
+                  : ''
+              }
+            </div>`;
+        })
+        .join('');
+    }
+  }
+
+  // ZONA 2: MOCHILA & ESTOQUE (FILTRADA EM CARDS)
+  const list = document.getElementById('inventory-list');
+  const filtered = inv.filter((item) => {
+    if (invFilter === 'weapons') return ['Arma Branca', 'Arma à Distância', 'Explosivo'].includes(item.category);
+    if (invFilter === 'armor') return item.category === 'Proteção';
+    if (invFilter === 'supplies') return ['Suprimento', 'Consumível', 'Munição'].includes(item.category);
+    if (invFilter === 'gear') return ['Equipamento', 'Acessório', 'Material'].includes(item.category);
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="col-span-full text-xs text-zinc-500 italic text-center py-4">Nenhum item nesta categoria.</div>`;
     return;
   }
 
-  list.innerHTML = inv
+  list.innerHTML = filtered
     .map((item) => {
-      const isEquippable =
-        item.category === 'Proteção' ||
-        item.category === 'Arma Branca' ||
-        item.category === 'Arma à Distância' ||
-        item.category === 'Explosivo';
-      const isWeapon = item.category === 'Arma Branca' || item.category === 'Arma à Distância';
+      const isEquippable = ['Proteção', 'Arma Branca', 'Arma à Distância', 'Explosivo'].includes(item.category);
       const qty = Number(item.qty ?? 1);
       const totalSlots = Math.round(Number(item.slots ?? 1) * qty * 10) / 10;
 
       return `
-        <div class="pd-card rounded p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${item.equipped ? 'border-amber-500/70' : ''}">
-          <div class="flex-1 min-w-[200px]">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-semibold text-white">${escapeHtml(item.name)}</span>
-              <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-400">${escapeHtml(item.category)}</span>
-              <span class="font-mono text-[10px] text-amber-400">${totalSlots} slot(s)</span>
+        <div class="pd-card pd-card-hover rounded-lg p-3 flex flex-col justify-between gap-2 text-xs ${item.equipped ? 'border-amber-500/60' : ''}">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-semibold text-white">${escapeHtml(item.name)}</div>
+              <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-900 text-amber-400 shrink-0">${totalSlots} slot(s)</span>
             </div>
-            <div class="text-[11px] text-zinc-400 mt-0.5">${escapeHtml(item.prop || '')}</div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span class="font-mono text-[10px] text-zinc-400">${escapeHtml(item.category)}</span>
+              ${item.equipped ? '<span class="font-mono text-[10px] text-emerald-400">· Equipado</span>' : ''}
+            </div>
+            <div class="text-[11px] text-zinc-400 mt-1 leading-snug">${escapeHtml(item.prop || '')}</div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5">
-            ${
-              isWeapon
-                ? `<label class="flex items-center gap-1 text-[11px] text-zinc-400">
-                    Calib:
-                    <select class="pd-input px-1.5 py-0.5 rounded font-mono text-[11px] item-calib-select" data-uid="${item.uid}">
-                      ${[0, 1, 2, 3, 4].map((v) => `<option value="${v}" ${(item.calib || 0) === v ? 'selected' : ''}>+${v}</option>`).join('')}
-                    </select>
-                  </label>`
-                : ''
-            }
-            ${
-              item.cap
-                ? `<span class="font-mono text-[11px] text-amber-300 px-1.5 py-0.5 rounded bg-zinc-900">
-                    Munição: <input type="number" min="0" max="${item.cap}" value="${item.ammo ?? item.cap}" class="w-10 bg-transparent text-center item-ammo-input" data-uid="${item.uid}" />/${item.cap}
-                  </span>`
-                : ''
-            }
-            <div class="flex items-center gap-1 bg-zinc-900 rounded px-1.5 py-0.5">
-              <button class="text-zinc-400 hover:text-white item-qty-btn" data-uid="${item.uid}" data-delta="-1">-</button>
-              <span class="font-mono text-[11px] px-1">${qty}</span>
-              <button class="text-zinc-400 hover:text-white item-qty-btn" data-uid="${item.uid}" data-delta="1">+</button>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-zinc-800/70">
+            <div class="flex items-center gap-1 bg-zinc-900 rounded px-2 py-0.5">
+              <button class="text-zinc-400 hover:text-white px-1 item-qty-btn" data-uid="${item.uid}" data-delta="-1">-</button>
+              <span class="font-mono text-[11px] px-1 text-white">${qty}</span>
+              <button class="text-zinc-400 hover:text-white px-1 item-qty-btn" data-uid="${item.uid}" data-delta="1">+</button>
             </div>
-            ${
-              isEquippable
-                ? `<button class="pd-btn px-2 py-1 rounded text-[11px] ${item.equipped ? 'border-amber-500 text-amber-300' : ''} item-equip-btn" data-uid="${item.uid}">
-                    ${item.equipped ? '✔ Equipado' : 'Equipar'}
-                  </button>`
-                : ''
-            }
-            <button class="pd-btn px-2 py-1 rounded text-[11px] text-red-400 item-remove-btn" data-uid="${item.uid}">🗑</button>
+
+            <div class="flex items-center gap-1.5">
+              ${
+                isEquippable
+                  ? `<button class="pd-btn px-2.5 py-1 rounded text-[11px] ${item.equipped ? 'border-amber-500 text-amber-300' : ''} item-equip-btn" data-uid="${item.uid}">
+                      ${item.equipped ? '✔ Equipado' : 'Equipar'}
+                    </button>`
+                  : ''
+              }
+              <button class="pd-btn px-2 py-1 rounded text-[11px] text-red-400 item-remove-btn" data-uid="${item.uid}" title="Remover">🗑</button>
+            </div>
           </div>
         </div>`;
     })
@@ -1163,9 +1303,14 @@ function finishCreator() {
 // INICIALIZAÇÃO DE SELETORES & EVENTOS
 // =============================================================================
 function populateStaticSelects() {
-  document.getElementById('char-archetype').innerHTML = Object.values(ARQUETIPOS)
+  const archOpts = Object.values(ARQUETIPOS)
     .map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`)
     .join('');
+  document.getElementById('char-archetype').innerHTML = archOpts;
+  const libArchFilter = document.getElementById('lib-filter-arch');
+  if (libArchFilter) {
+    libArchFilter.innerHTML = '<option value="all">Todos os Arquétipos</option>' + archOpts;
+  }
 
   document.getElementById('select-creation-trait').innerHTML = ALL_TRAITS.map(
     (t) => `<option value="${t.id}">${escapeHtml(t.name)} (${t.cost > 0 ? `+${t.cost}` : t.cost} pts)</option>`
@@ -1268,34 +1413,171 @@ function bindEvents() {
   });
   document.getElementById('btn-creator-finish').addEventListener('click', finishCreator);
 
-  document.getElementById('btn-open-library').addEventListener('click', () => {
+  function renderLibraryModal() {
     const list = document.getElementById('library-list');
-    list.innerHTML = library
-      .map(
-        (c) => `
-      <div class="pd-card rounded p-3 flex items-center justify-between gap-2 ${c.id === activeId ? 'border-amber-500' : ''}">
-        <div>
-          <div class="font-semibold text-white text-sm">${escapeHtml(c.name)}</div>
-          <div class="text-[11px] font-mono text-zinc-400">${escapeHtml(ARQUETIPOS[c.archetype]?.name || '')} · Cond ${c.condition}/${getMaxCondition(c)} · Pânico ${c.panic}/${getMaxPanic(c)}</div>
-        </div>
-        <div class="flex gap-1.5">
-          <button class="pd-btn-amber px-2.5 py-1 rounded text-xs select-char-btn" data-id="${c.id}">Abrir</button>
-          <button class="pd-btn px-2.5 py-1 rounded text-xs text-red-400 delete-char-btn" data-id="${c.id}">Excluir</button>
-        </div>
-      </div>`
-      )
+    const query = (document.getElementById('lib-search')?.value || '').trim().toLowerCase();
+    const archFilter = document.getElementById('lib-filter-arch')?.value || 'all';
+    const sortBy = document.getElementById('lib-sort')?.value || 'recent';
+
+    let items = [...library].filter((c) => {
+      const archName = (ARQUETIPOS[c.archetype]?.name || '').toLowerCase();
+      const matchQuery =
+        !query ||
+        (c.name || '').toLowerCase().includes(query) ||
+        (c.player || '').toLowerCase().includes(query) ||
+        archName.includes(query);
+      const matchArch = archFilter === 'all' || c.archetype === archFilter;
+      return matchQuery && matchArch;
+    });
+
+    if (sortBy === 'name') {
+      items.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    } else if (sortBy === 'evo') {
+      items.sort((a, b) => (b.evoPoints || 0) - (a.evoPoints || 0));
+    } else {
+      items.sort((a, b) => (b.updatedTimestamp || 0) - (a.updatedTimestamp || 0));
+    }
+
+    if (items.length === 0) {
+      list.innerHTML = `<div class="col-span-full text-center text-xs text-zinc-500 py-8">Nenhum sobrevivente encontrado com esse filtro.</div>`;
+      return;
+    }
+
+    list.innerHTML = items
+      .map((c) => {
+        const isCurrent = c.id === activeId;
+        const maxCond = getMaxCondition(c);
+        const maxPanic = getMaxPanic(c);
+        const condPct = Math.min(100, Math.round(((c.condition || 0) / maxCond) * 100));
+        const panicPct = Math.min(100, Math.round(((c.panic || 0) / maxPanic) * 100));
+        const slots = getSlotStats(c);
+        const guard = getGuard(c);
+        const move = getMovement(c);
+        const initials = (c.name || 'S')
+          .split(' ')
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w[0].toUpperCase())
+          .join('');
+        const archName = ARQUETIPOS[c.archetype]?.name || 'Sobrevivente';
+        const statusBadge =
+          (c.condition || 0) >= maxCond
+            ? '<span class="px-1.5 py-0.5 rounded bg-red-900/90 text-red-200 font-mono text-[10px]">MORRENDO</span>'
+            : (c.panic || 0) >= (maxPanic === 6 ? 3 : 4)
+            ? '<span class="px-1.5 py-0.5 rounded bg-amber-900/90 text-amber-200 font-mono text-[10px]">CRISE</span>'
+            : isCurrent
+            ? '<span class="px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-300 font-mono text-[10px]">ATIVO</span>'
+            : '';
+
+        return `
+          <div class="pd-card pd-card-hover rounded-lg p-3.5 space-y-3 flex flex-col justify-between ${isCurrent ? 'border-amber-500/80 bg-[#1a1d24]' : ''}">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-10 h-10 rounded-md bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700 flex items-center justify-center font-display font-bold text-base text-amber-400 shrink-0">
+                    ${escapeHtml(initials)}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-semibold text-white text-sm truncate">${escapeHtml(c.name || 'Sem Nome')}</div>
+                    <div class="text-[11px] font-mono text-zinc-400 truncate">
+                      ${escapeHtml(archName)}${c.player ? ` · ${escapeHtml(c.player)}` : ''}
+                    </div>
+                  </div>
+                </div>
+                ${statusBadge}
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 text-[11px] font-mono">
+                <div>
+                  <div class="flex justify-between text-zinc-400 mb-0.5">
+                    <span>Condição</span><span class="text-red-400">${c.condition || 0}/${maxCond}</span>
+                  </div>
+                  <div class="mini-bar-track"><div class="mini-bar-fill-cond" style="width:${condPct}%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-zinc-400 mb-0.5">
+                    <span>Pânico</span><span class="text-amber-400">${c.panic || 0}/${maxPanic}</span>
+                  </div>
+                  <div class="mini-bar-track"><div class="mini-bar-fill-panic" style="width:${panicPct}%"></div></div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-1 text-[10px] font-mono text-zinc-300">
+                ${ATTRIBUTES.map((a) => `<span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800">${a.short} <strong class="text-amber-300">${c.attributes?.[a.id] || 'd6'}</strong></span>`).join('')}
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between text-[11px] font-mono text-zinc-400 pt-1 border-t border-zinc-800/70">
+                <span>Guarda <strong class="text-white">${guard}</strong> · ${move}</span>
+                <span>Slots <strong class="text-white">${slots.used}/${slots.max}</strong> · Evo <strong class="text-emerald-400">${c.evoPoints || 0}</strong></span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-zinc-800/70">
+              <button class="pd-btn-amber px-3 py-1 rounded text-xs flex-1 select-char-btn" data-id="${c.id}">
+                ${isCurrent ? '✔ Em Uso' : 'Abrir Ficha'}
+              </button>
+              <button class="pd-btn px-2.5 py-1 rounded text-xs duplicate-char-btn" data-id="${c.id}" title="Duplicar Sobrevivente">📋</button>
+              <button class="pd-btn px-2.5 py-1 rounded text-xs export-char-btn" data-id="${c.id}" title="Exportar JSON">📥</button>
+              <button class="pd-btn px-2.5 py-1 rounded text-xs text-red-400 delete-char-btn" data-id="${c.id}" title="Excluir">🗑</button>
+            </div>
+          </div>`;
+      })
       .join('');
+  }
+
+  document.getElementById('btn-open-library').addEventListener('click', () => {
+    renderLibraryModal();
     document.getElementById('modal-library').classList.remove('hidden');
+  });
+  document.getElementById('lib-search')?.addEventListener('input', renderLibraryModal);
+  document.getElementById('lib-filter-arch')?.addEventListener('change', renderLibraryModal);
+  document.getElementById('lib-sort')?.addEventListener('change', renderLibraryModal);
+  document.getElementById('lib-btn-new')?.addEventListener('click', () => {
+    document.getElementById('modal-library').classList.add('hidden');
+    openCreator();
+  });
+  document.getElementById('lib-btn-export-all')?.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(library, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ProjetoDeclinio_Backup_${library.length}_fichas.json`;
+    a.click();
+    showToast(`Backup de ${library.length} ficha(s) exportado!`);
   });
 
   document.getElementById('library-list').addEventListener('click', (e) => {
     const sel = e.target.closest('.select-char-btn');
+    const dup = e.target.closest('.duplicate-char-btn');
+    const exp = e.target.closest('.export-char-btn');
     const del = e.target.closest('.delete-char-btn');
     if (sel) {
       activeId = sel.dataset.id;
       saveToStorage(false);
       document.getElementById('modal-library').classList.add('hidden');
       renderAll();
+    } else if (dup) {
+      const orig = library.find((c) => c.id === dup.dataset.id);
+      if (!orig) return;
+      const copy = {
+        ...JSON.parse(JSON.stringify(orig)),
+        id: uid(),
+        name: `${orig.name} (Cópia)`,
+        updatedTimestamp: Date.now()
+      };
+      library.unshift(copy);
+      saveToStorage(false);
+      if (currentUser && cloudAPI) cloudAPI.saveSurvivor(currentUser.uid, copy);
+      renderLibraryModal();
+      renderAll();
+      showToast(`"${orig.name}" duplicado!`);
+    } else if (exp) {
+      const target = library.find((c) => c.id === exp.dataset.id);
+      if (!target) return;
+      const blob = new Blob([JSON.stringify(target, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${(target.name || 'sobrevivente').replace(/\s+/g, '_')}.json`;
+      a.click();
     } else if (del) {
       const id = del.dataset.id;
       if (library.length <= 1) return showToast('Mantenha pelo menos 1 sobrevivente.', 'warn');
@@ -1304,8 +1586,9 @@ function bindEvents() {
       if (activeId === id) activeId = library[0].id;
       saveToStorage(false);
       if (currentUser && cloudAPI) cloudAPI.deleteSurvivor(currentUser.uid, id);
-      document.getElementById('btn-open-library').click();
+      renderLibraryModal();
       renderAll();
+      showToast('Sobrevivente removido.');
     }
   });
 
@@ -1337,12 +1620,21 @@ function bindEvents() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(reader.result);
-        const imported = createDefaultSurvivor({ ...parsed, id: uid(), updatedTimestamp: Date.now() });
-        library.unshift(imported);
-        activeId = imported.id;
-        saveToStorage();
-        renderAll();
-        showToast(`Ficha "${imported.name}" importada!`);
+        if (Array.isArray(parsed)) {
+          const importedList = parsed.map((p) => createDefaultSurvivor({ ...p, id: uid(), updatedTimestamp: Date.now() }));
+          library = [...importedList, ...library];
+          if (importedList[0]) activeId = importedList[0].id;
+          saveToStorage();
+          renderAll();
+          showToast(`${importedList.length} ficha(s) importada(s) do backup!`);
+        } else {
+          const imported = createDefaultSurvivor({ ...parsed, id: uid(), updatedTimestamp: Date.now() });
+          library.unshift(imported);
+          activeId = imported.id;
+          saveToStorage();
+          renderAll();
+          showToast(`Ficha "${imported.name}" importada!`);
+        }
       } catch {
         showToast('Arquivo JSON inválido.', 'error');
       }
@@ -1470,6 +1762,15 @@ function bindEvents() {
   // Armas rápidas
   document.getElementById('quick-weapons-list').addEventListener('click', (e) => {
     const char = getActiveSurvivor();
+    if (e.target.closest('#btn-unarmed-atk')) {
+      const penaltySteps = -(char.turn?.attacks || 0);
+      const res = performSkillRoll('Ataque Desarmado (Físico + Briga)', 'fisico', 'briga', penaltySteps);
+      char.turn.attacks = (char.turn.attacks || 0) + 1;
+      saveToStorage();
+      renderPage1();
+      showToast(`Dano desarmado: ${res.rb} (RB)`);
+      return;
+    }
     const atkBtn = e.target.closest('.quick-atk-btn');
     const relBtn = e.target.closest('.quick-reload-btn');
     if (atkBtn) {
@@ -1483,7 +1784,11 @@ function bindEvents() {
       char.turn.attacks = (char.turn.attacks || 0) + 1;
       saveToStorage();
       renderPage1();
-      showToast(`Dano calculado de ${w.name}: ${totalDmg} (RB ${res.rb} + ${w.dmgBonus || 0} + calib ${w.calib || 0})`);
+      if (res.isFumble && (w.prop || '').includes('Defeito')) {
+        showToast(`⚠ FALHA CRÍTICA com ${w.name}! Arma travou/quebrou (Defeito)!`, 'error');
+      } else {
+        showToast(`Dano calculado de ${w.name}: ${totalDmg} (RB ${res.rb} + ${w.dmgBonus || 0} + calib ${w.calib || 0})`);
+      }
     } else if (relBtn) {
       const w = char.inventory.find((i) => i.uid === relBtn.dataset.uid);
       if (!w || !w.cap) return;
@@ -1718,6 +2023,63 @@ function bindEvents() {
       }
     }
   });
+  document.getElementById('inv-filter-pills')?.addEventListener('click', (e) => {
+    const pill = e.target.closest('.inv-pill');
+    if (!pill) return;
+    invFilter = pill.dataset.filter;
+    document.querySelectorAll('.inv-pill').forEach((p) => {
+      p.classList.remove('active', 'border-amber-500', 'text-amber-300');
+    });
+    pill.classList.add('active', 'border-amber-500', 'text-amber-300');
+    renderInventory();
+  });
+
+  document.getElementById('equipped-arsenal-grid')?.addEventListener('click', (e) => {
+    const char = getActiveSurvivor();
+    const eqBtn = e.target.closest('.item-equip-btn');
+    const atkBtn = e.target.closest('.quick-atk-btn');
+    const relBtn = e.target.closest('.quick-reload-btn');
+    if (eqBtn) {
+      const it = char.inventory.find((i) => i.uid === eqBtn.dataset.uid);
+      if (it) it.equipped = !it.equipped;
+      saveToStorage();
+      renderAll();
+    } else if (atkBtn) {
+      const w = char.inventory.find((i) => i.uid === atkBtn.dataset.uid);
+      if (!w) return;
+      if (w.cap && (w.ammo ?? w.cap) <= 0) return showToast('Arma sem munição! Recarregue primeiro.', 'warn');
+      const penaltySteps = -(char.turn?.attacks || 0);
+      const res = performSkillRoll(`Ataque: ${w.name}`, w.attr || 'fisico', w.skill || 'briga', penaltySteps);
+      const totalDmg = res.rb + Number(w.dmgBonus || 0) + Number(w.calib || 0);
+      if (w.cap) w.ammo = Math.max(0, (w.ammo ?? w.cap) - 1);
+      char.turn.attacks = (char.turn.attacks || 0) + 1;
+      saveToStorage();
+      renderAll();
+      if (res.isFumble && (w.prop || '').includes('Defeito')) {
+        showToast(`⚠ FALHA CRÍTICA com ${w.name}! Arma travou/quebrou (Defeito)!`, 'error');
+      } else {
+        showToast(`Dano calculado de ${w.name}: ${totalDmg} (RB ${res.rb} + ${w.dmgBonus || 0} + calib ${w.calib || 0})`);
+      }
+    } else if (relBtn) {
+      const w = char.inventory.find((i) => i.uid === relBtn.dataset.uid);
+      if (!w || !w.cap) return;
+      w.ammo = w.cap;
+      saveToStorage();
+      renderAll();
+      showToast(`${w.name} recarregada (${w.cap}/${w.cap}).`);
+    }
+  });
+
+  document.getElementById('equipped-arsenal-grid')?.addEventListener('change', (e) => {
+    const char = getActiveSurvivor();
+    if (e.target.classList.contains('item-calib-select')) {
+      const it = char.inventory.find((i) => i.uid === e.target.dataset.uid);
+      if (it) it.calib = Number(e.target.value);
+      saveToStorage();
+      renderAll();
+    }
+  });
+
   document.getElementById('inventory-list').addEventListener('change', (e) => {
     const char = getActiveSurvivor();
     if (e.target.classList.contains('item-calib-select')) {
