@@ -2797,7 +2797,18 @@ function connectSettlementRealtime(code) {
   cloudAPI.subscribeSettlement(
     code,
     (remoteData, hasPending) => {
-      if (!remoteData || hasPending) return;
+      if (hasPending) return;
+      if (!remoteData) {
+        if (sharedSettlement && sharedSettlement.code === code) {
+          cloudAPI.unsubscribeSettlement?.();
+          try { localStorage.removeItem(SHARED_SETTLEMENT_KEY); } catch {}
+          sharedSettlement = null;
+          sharedSettlementCloudMode = false;
+          renderSharedSettlement();
+          showToast('Este assentamento foi excluído.');
+        }
+        return;
+      }
       if (!sharedSettlement || remoteData.code === sharedSettlement.code) {
         if (!sharedSettlement || (remoteData.updatedAt || 0) >= (sharedSettlement.updatedAt || 0)) {
           sharedSettlement = {
@@ -2854,6 +2865,7 @@ function renderSharedSettlement() {
   const syncPill = document.getElementById('sh-sync-pill');
   const btnCopy = document.getElementById('btn-sh-copy-code');
   const btnLeave = document.getElementById('btn-sh-leave');
+  const btnDel = document.getElementById('btn-sh-delete');
 
   // Recent list
   const recents = loadRecentSettlements();
@@ -2865,7 +2877,7 @@ function renderSharedSettlement() {
       recentList.innerHTML = recents
         .map(
           (r) =>
-            `<button class="pd-btn px-3 py-1 text-xs sh-recent-btn" data-code="${escapeHtml(r.code)}"><span class="font-mono font-bold">${escapeHtml(r.code)}</span> · ${escapeHtml(r.name)}</button>`
+            `<span class="inline-flex items-center gap-1"><button class="pd-btn px-2.5 py-1 text-xs sh-recent-btn" data-code="${escapeHtml(r.code)}"><span class="font-mono font-bold">${escapeHtml(r.code)}</span> · ${escapeHtml(r.name)}</button><button class="pd-btn-danger px-1.5 py-1 text-[10px] sh-recent-del" data-code="${escapeHtml(r.code)}" title="Remover dos recentes">×</button></span>`
         )
         .join('');
     } else {
@@ -2880,6 +2892,7 @@ function renderSharedSettlement() {
     codeBadge?.classList.add('hidden');
     btnCopy?.classList.add('hidden');
     btnLeave?.classList.add('hidden');
+    btnDel?.classList.add('hidden');
     if (syncPill) syncPill.textContent = currentUser ? '☁ Pronto para sincronizar' : 'Modo Local (entre no Google para sincronizar)';
     return;
   }
@@ -2889,6 +2902,7 @@ function renderSharedSettlement() {
   codeBadge?.classList.remove('hidden');
   btnCopy?.classList.remove('hidden');
   btnLeave?.classList.remove('hidden');
+  btnDel?.classList.remove('hidden');
 
   const s = sharedSettlement;
   if (titleEl) titleEl.textContent = s.name || 'Assentamento';
@@ -3174,6 +3188,16 @@ function initV24Features() {
   });
 
   document.getElementById('sh-recent-list')?.addEventListener('click', (e) => {
+    const delRec = e.target.closest('.sh-recent-del');
+    if (delRec) {
+      const code = delRec.dataset.code;
+      try {
+        const next = loadRecentSettlements().filter((x) => x.code !== code);
+        localStorage.setItem(RECENT_SETTLEMENTS_KEY, JSON.stringify(next));
+      } catch {}
+      renderSharedSettlement();
+      return;
+    }
     const btn = e.target.closest('.sh-recent-btn');
     if (!btn) return;
     const code = btn.dataset.code;
@@ -3208,6 +3232,38 @@ function initV24Features() {
     sharedSettlement = null;
     sharedSettlementCloudMode = false;
     renderSharedSettlement();
+  });
+
+  document.getElementById('btn-sh-delete')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    if (!sharedSettlement) return;
+    if (btn.dataset.confirm !== '1') {
+      btn.dataset.confirm = '1';
+      btn.textContent = 'Confirmar Exclusão?';
+      setTimeout(() => {
+        if (btn.isConnected && btn.dataset.confirm === '1') {
+          btn.dataset.confirm = '';
+          btn.textContent = 'Excluir Base';
+        }
+      }, 3500);
+      return;
+    }
+    btn.dataset.confirm = '';
+    btn.textContent = 'Excluir Base';
+    const delCode = sharedSettlement.code;
+    cloudAPI?.unsubscribeSettlement?.();
+    if (cloudAPI && currentUser && delCode) {
+      await cloudAPI.deleteSettlement(delCode);
+    }
+    try {
+      localStorage.removeItem(SHARED_SETTLEMENT_KEY);
+      const nextRecents = loadRecentSettlements().filter((x) => x.code !== delCode);
+      localStorage.setItem(RECENT_SETTLEMENTS_KEY, JSON.stringify(nextRecents));
+    } catch {}
+    sharedSettlement = null;
+    sharedSettlementCloudMode = false;
+    renderSharedSettlement();
+    showToast(`Assentamento ${delCode} excluído.`);
   });
 
   // 6. Field edits
