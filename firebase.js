@@ -423,6 +423,26 @@ export function initFirebaseAuth({ onUserChange, onStatusChange, onCloudSnapshot
     );
   }
 
+  async function deleteSettlementFromCloud(code) {
+    if (!code) return false;
+    const docId = settlementDocId(code);
+    if (!docId) return false;
+    if (pendingSettlementSaves.has(docId)) {
+      clearTimeout(pendingSettlementSaves.get(docId));
+      pendingSettlementSaves.delete(docId);
+    }
+    try {
+      setStatus("↻ Excluindo assentamento...");
+      await deleteDoc(doc(db, "campaigns", docId));
+      setStatus("☁ Assentamento excluído");
+      return true;
+    } catch (err) {
+      console.error("Settlement delete error:", err);
+      setStatus("⚠ Erro ao excluir assentamento");
+      return false;
+    }
+  }
+
   function unsubscribeSettlement() {
     if (typeof activeSettlementUnsubscribe === "function") {
       activeSettlementUnsubscribe();
@@ -473,7 +493,8 @@ export function initFirebaseAuth({ onUserChange, onStatusChange, onCloudSnapshot
     saveSettlementImmediate,
     getSettlementByCode,
     subscribeSettlement,
-    unsubscribeSettlement
+    unsubscribeSettlement,
+    deleteSettlement: deleteSettlementFromCloud
   };
 
   onAuthStateChanged(auth, async (user) => {
