@@ -70,6 +70,13 @@ export const SKILLS_DATA = [
 ];
 
 export const ARQUETIPOS = {
+  adestrador: {
+    id: 'adestrador',
+    name: 'Adestrador',
+    skills: { lidar_animais: 'd8', sobrevivencia: 'd6', percepcao: 'd6', atletismo: 'd6' },
+    abilityName: 'Companheiro Fiel',
+    abilityDesc: 'Inicia com um animal treinado (cão de guarda ou rastreio, ficha de Ameaça Menor aliada: 10 PV, Guarda 8, Desl. 9m) que obedece a comandos simples por 1 ação; recebe também +1 passo para acalmar ou conter animais ferais.'
+  },
   artista_marcial: {
     id: 'artista_marcial',
     name: 'Artista Marcial',
@@ -161,6 +168,20 @@ export const ARQUETIPOS = {
     abilityName: 'Muralha Viva',
     abilityDesc: 'Como Reação, quando um aliado em espaço adjacente for alvejado, intercepta o ataque recebendo o impacto com +1 em todos os Limiares de Dano naquele golpe.'
   },
+  medico: {
+    id: 'medico',
+    name: 'Médico',
+    skills: { medicina: 'd8', primeiros_socorros: 'd6', biologia: 'd6', resiliencia: 'd6' },
+    abilityName: 'Intervenção Cirúrgica',
+    abilityDesc: 'Durante um Descanso Seguro, trata um Ferimento Grave ou estabiliza doenças/infecções tratáveis usando metade dos insumos médicos; recebe também +1 passo em Medicina para cirurgias e diagnósticos complexos.'
+  },
+  operario: {
+    id: 'operario',
+    name: 'Operário',
+    skills: { contundentes: 'd8', atletismo: 'd6', vigor: 'd6', lancas_hastes: 'd6' },
+    abilityName: 'Impacto Demolidor',
+    abilityDesc: 'Ao acertar com arma Contundente ou de Haste usando a RA (ou gastando 2 ações em um golpe pesado), empurra o alvo 1,5m e o deixa Caído; causa ainda +2 de dano fixo contra portas, barricadas e carapaças.'
+  },
   paramedico: {
     id: 'paramedico',
     name: 'Paramédico',
@@ -174,6 +195,13 @@ export const ARQUETIPOS = {
     skills: { vigor: 'd8', resiliencia: 'd6', contundentes: 'd6', atletismo: 'd6' },
     abilityName: 'Recusa em Cair',
     abilityDesc: 'Recebe +1 passo em Físico + Vigor contra Limiar Severo; uma vez por cena, pode marcar 1 de Pânico para reduzir em 1 quadrado o dano recebido na Barra de Condição.'
+  },
+  pescador: {
+    id: 'pescador',
+    name: 'Pescador',
+    skills: { nautica: 'd8', pesca: 'd6', natacao: 'd6', sobrevivencia: 'd6' },
+    abilityName: 'Conhecedor das Águas',
+    abilityDesc: 'Em um Descanso Alerta ou Seguro próximo a rios, lagos ou costa, garante 1d4 porções de alimento fresco sem precisar testar; recebe também +1 passo em Náutica e Natação em correntezas, locais alagados ou manobras sob pressão.'
   },
   piloto: {
     id: 'piloto',
@@ -209,6 +237,13 @@ export const ARQUETIPOS = {
     skills: { empatia: 'd8', resiliencia: 'd6', primeiros_socorros: 'd6', persuasao: 'd6' },
     abilityName: 'Palavras de Conforto',
     abilityDesc: 'Durante um Descanso Alerta ou Seguro, conforta até 2 sobreviventes, limpando 1 quadrado da Barra de Pânico de cada um deles.'
+  },
+  sobrevivencialista: {
+    id: 'sobrevivencialista',
+    name: 'Sobrevivencialista',
+    skills: { sobrevivencia: 'd8', armadilhas: 'd6', carpintaria: 'd6', vigor: 'd6' },
+    abilityName: 'Kit de Contingência',
+    abilityDesc: 'Suporta +2 slots de carga sem sobrecarga e, uma vez por sessão, pode puxar da mochila um item utilitário comum (corda, fita, pilhas, isqueiro ou filtro) que faça sentido ter guardado previamente.'
   },
   soldado: {
     id: 'soldado',
@@ -252,6 +287,9 @@ export const POSITIVE_TRAITS = [
   { id: 'sono_leve', name: 'Sono Leve', cost: 1, type: 'positive', desc: '+1 passo em Percepção durante vigílias e testes reativos para despertar diante de emboscadas noturnas.' },
   { id: 'maos_rapidas', name: 'Mãos Rápidas', cost: 1, type: 'positive', desc: '1x por turno, reduz em 1 ação (mín. 0) o custo para sacar, guardar ou recarregar armamentos.' },
   { id: 'olhar_sucateiro', name: 'Olhar de Sucateiro', cost: 1, type: 'positive', desc: '+1 passo em Investigação ao vasculhar instalações em ruínas à procura de suprimentos ou pistas.' },
+  { id: 'carismatico', name: 'Carismático', cost: 1, type: 'positive', desc: '+1 passo em Persuasão e Empatia ao negociar, acalmar ou causar boa primeira impressão em sobreviventes.' },
+  { id: 'senso_direcao', name: 'Senso de Direção', cost: 1, type: 'positive', desc: '+1 passo em Cartografia e Sobrevivência para se orientar, ler mapas e traçar rotas seguras.' },
+  { id: 'economico', name: 'Econômico', cost: 1, type: 'positive', desc: 'Aguenta 24h extras de racionamento antes de sofrer penalidades de Fome ou Sede em dias sem esforço extremo.' },
   { id: 'atletico', name: 'Atlético', cost: 2, type: 'positive', desc: 'Eleva o deslocamento base em +1,5m (+1 quadrado) por ação (7,5m/ação) e +1 passo em Atletismo para corrida e salto.' },
   { id: 'sombra_silenciosa', name: 'Sombra Silenciosa', cost: 2, type: 'positive', desc: '+1 passo em Furtividade e +1 Coordenada bônus na abertura de qualquer Cena de Furtividade.' },
   { id: 'dedos_ageis', name: 'Dedos Ágeis', cost: 2, type: 'positive', desc: '+1 passo em Gazuas e Prestidigitação, além de +1 tentativa permitida antes do rompimento de fechaduras.' },
@@ -259,10 +297,15 @@ export const POSITIVE_TRAITS = [
   { id: 'mochileiro_nato', name: 'Mochileiro Nato', cost: 2, type: 'positive', desc: 'Expande permanentemente a capacidade de carga individual em +4 slots.' },
   { id: 'cicatrizador_rapido', name: 'Cicatrizador Rápido', cost: 2, type: 'positive', desc: 'Ao concluir qualquer Descanso Alerta ou Descanso Seguro, remove 1 quadrado adicional na Barra de Condição.' },
   { id: 'habilidoso', name: 'Habilidoso', cost: 2, type: 'positive', desc: 'Escolha 1 perícia técnica (Mecânica, Carpintaria, Metalurgia, Elétrica, Armeiro ou Costura) para receber +1 passo fixo.' },
+  { id: 'voz_firme', name: 'Voz Firme', cost: 2, type: 'positive', desc: '+1 passo em Intimidação e, 1x por cena (1 ação), concede +1 passo no próximo teste de Resiliência de um aliado visível.' },
+  { id: 'maos_firmes', name: 'Mãos Firmes', cost: 2, type: 'positive', desc: '+1 passo em Primeiros Socorros e Medicina ao estabilizar feridos ou tratar condições.' },
+  { id: 'volante_seguro', name: 'Volante Seguro', cost: 2, type: 'positive', desc: '+1 passo em Condução e Náutica para manobras evasivas, perseguições e terreno difícil.' },
+  { id: 'olhos_penumbra', name: 'Olhos na Penumbra', cost: 2, type: 'positive', desc: 'Reduz em 1 passo as penalidades por escuridão ou neblina em Percepção e ataques a alcance Curto.' },
   { id: 'sangue_frio', name: 'Sangue-Frio', cost: 3, type: 'positive', desc: '+1 passo em Resiliência contra terror e anula a marcação do primeiro quadrado da Barra de Pânico em cada cena.' },
   { id: 'pele_dura', name: 'Pele Dura', cost: 3, type: 'positive', desc: 'Aumenta todos os três Limiares de Dano em +1 permanentemente (padrão desprotegido passa a 2 / 5 / 8).' },
   { id: 'saude_ferro', name: 'Saúde de Ferro', cost: 3, type: 'positive', desc: '+1 passo em Físico + Vigor ao sofrer impactos de Limiar Severo, prevenindo sequelas e infecções.' },
   { id: 'especialista_marcial', name: 'Especialista Marcial', cost: 3, type: 'positive', desc: '+1 passo fixo em 1 perícia de combate à escolha.' },
+  { id: 'reflexos_felinos', name: 'Reflexos Felinos', cost: 3, type: 'positive', desc: '+1 permanente em Guarda e +1 passo em Reflexos para Esquiva e testes contra explosões ou armadilhas.' },
   { id: 'duro_de_matar', name: 'Duro de Matar', cost: 4, type: 'positive', desc: 'Ao atingir 10/10 na Barra de Condição, estende Morrendo em +2 rodadas e retém 1 ação por turno.' }
 ];
 
@@ -271,16 +314,24 @@ export const NEGATIVE_TRAITS = [
   { id: 'estomago_fraco', name: 'Estômago Fraco', cost: -1, type: 'negative', desc: '-1 passo em Vigor para suportar alimentos duvidosos, água não tratada ou patógenos.' },
   { id: 'desorganizado', name: 'Desorganizado', cost: -1, type: 'negative', desc: 'Reduz em 2 slots a capacidade máxima de carga do inventário.' },
   { id: 'impaciente', name: 'Impaciente', cost: -1, type: 'negative', desc: '-1 passo em testes que exigem calma prolongada (Gazuas, Armadilhas, Costura, Pesca).' },
+  { id: 'claustrofobico', name: 'Claustrofóbico', cost: -1, type: 'negative', desc: '-1 passo em Resiliência e Percepção dentro de túneis, porões, corredores apertados ou veículos lotados.' },
+  { id: 'exposto_aberto', name: 'Exposto ao Aberto', cost: -1, type: 'negative', desc: '-1 passo em Resiliência e Percepção em áreas totalmente abertas (rodovias, campos descampados, telhados).' },
+  { id: 'apetite_voraz', name: 'Apetite Voraz', cost: -1, type: 'negative', desc: 'Precisa de 1 porção extra de água ou ração após dias de marcha intensa ou combate para não acumular Fome/Sede.' },
   { id: 'fumante_ansioso', name: 'Fumante / Ansioso', cost: -2, type: 'negative', desc: 'Ficar 24h sem saciar o vício faz iniciar o próximo encontro de tensão com +1 quadrado na Barra de Pânico.' },
   { id: 'miope', name: 'Míope', cost: -2, type: 'negative', desc: 'Sem óculos funcionais, sofre -1 passo em Acuidade e checagens à distância de Percepção.' },
   { id: 'desajeitado', name: 'Desajeitado', cost: -2, type: 'negative', desc: '-1 passo em todas as rolagens de Furtividade e Acrobacia.' },
   { id: 'cicatrizacao_lenta', name: 'Cicatrização Lenta', cost: -2, type: 'negative', desc: 'Em Descanso Alerta ou Seguro, recupera 1 quadrado a menos na Barra de Condição (mín. 0 no Alerta).' },
   { id: 'antissocial', name: 'Antissocial', cost: -2, type: 'negative', desc: '-1 passo em abordagens sociais com estranhos (Persuasão e Empatia).' },
   { id: 'desastrado_maquinas', name: 'Desastrado com Máquinas', cost: -2, type: 'negative', desc: '-1 passo permanente ao operar ou consertar aparatos em Mecânica, Elétrica e Tecnologia.' },
+  { id: 'pavio_curto', name: 'Pavio Curto', cost: -2, type: 'negative', desc: 'Diante de provocações ou falhas críticas, testa Resiliência (DT 8) ou age impulsivamente, sofrendo -1 passo em testes sociais na cena.' },
+  { id: 'zumbido_audicao', name: 'Zumbido / Audição Fraca', cost: -2, type: 'negative', desc: '-1 passo em testes de Percepção auditiva (passos, emboscadas fora do campo de visão ou alarmes distantes).' },
+  { id: 'aversao_sangue', name: 'Aversão a Sangue', cost: -2, type: 'negative', desc: '-1 passo em Primeiros Socorros e Medicina; ao lidar com ferimentos graves, testa Resiliência (DT 8) ou marca 1 quadrado de Pânico.' },
+  { id: 'ruidoso', name: 'Ruidoso', cost: -2, type: 'negative', desc: '-1 passo em Furtividade e qualquer rolagem de Barulho (1d6) provocada por você atrai ameaças em 1–3 (em vez de 1–2).' },
   { id: 'assustado', name: 'Assustado', cost: -3, type: 'negative', desc: '-1 passo em Resiliência e, em falha, anota 1 quadrado extra na Barra de Pânico (total 2).' },
   { id: 'pele_fina', name: 'Pele Fina', cost: -3, type: 'negative', desc: '-1 ponto em todos os Limiares de Dano (mín. 0 no Menor; padrão desprotegido cai para 0 / 3 / 6).' },
   { id: 'saude_fragil', name: 'Saúde Frágil', cost: -3, type: 'negative', desc: '-1 passo em Físico + Vigor após sofrer um Limiar Severo.' },
   { id: 'lento', name: 'Lento', cost: -3, type: 'negative', desc: '-1,5 metro (-1 quadrado) de qualquer deslocamento padrão (4,5m por ação).' },
+  { id: 'alvo_facil', name: 'Alvo Fácil', cost: -3, type: 'negative', desc: '-1 permanente em Guarda e -1 passo em Reflexos para reagir com Esquiva.' },
   { id: 'corpo_debilitado', name: 'Corpo Debilitado', cost: -4, type: 'negative', desc: 'Total da Barra de Condição reduzido para 8 quadrados (Morrendo ao atingir 8/8).' },
   { id: 'mente_atormentada', name: 'Mente Atormentada', cost: -4, type: 'negative', desc: 'Total da Barra de Pânico reduzido para 6 quadrados (crise em 3/6 e colapso em 6/6).' }
 ];
@@ -516,7 +567,12 @@ export const BESTIARY_PRESETS = [
   { name: 'Cão Feral', tier: 'menor', profile: 'oportunista', pv: 10, pp: 0, guard: 8, move: '9m (6q)', atk: 'd6+d6 (RB+1 / 3 fixo)', traits: ['veloz', 'matilha', 'faro_agucado'], tactic: 'Caça em grupo, cerca alvos feridos e evita confrontos frontais sozinho.' },
   { name: 'Estalador / Predador Cego', tier: 'perigosa', profile: 'instintivo', pv: 22, pp: 1, guard: 8, move: '6m (4q)', atk: 'd8+d8 (RB+3 / 6 fixo)', traits: ['agarrao_mortal', 'imune_dor', 'mordida_infecciosa'], tactic: 'Ignora visão, persegue qualquer ruído e tenta agarrar imediatamente quem fizer barulho.' },
   { name: 'Atirador de Facção', tier: 'perigosa', profile: 'calculista', pv: 18, pp: 2, guard: 10, move: '6m (4q)', atk: 'Carabina d8+d8 (RB+3 / 5 fixo)', traits: ['atirador_disciplinado', 'fogo_cobertura'], tactic: 'Mantém distância média atrás de cobertura parcial e suprime quem tentar flanquear.' },
-  { name: 'Líder Saqueador', tier: 'brutal', profile: 'calculista', pv: 34, pp: 2, guard: 10, move: '6m (4q)', atk: 'Espingarda/Facão d10+d8 (RB+3 / 7 fixo)', traits: ['lider_bando', 'atirador_disciplinado', 'recusa_cair'], tactic: 'Coordena saqueadores menores, foca em alvos expostos e só recua se perder todo o grupo.' }
+  { name: 'Líder Saqueador', tier: 'brutal', profile: 'calculista', pv: 34, pp: 2, guard: 10, move: '6m (4q)', atk: 'Espingarda/Facão d10+d8 (RB+3 / 7 fixo)', traits: ['lider_bando', 'atirador_disciplinado', 'recusa_cair'], tactic: 'Coordena saqueadores menores, foca em alvos expostos e só recua se perder todo o grupo.' },
+  { name: 'Horda Pequena (8–12 Infectados)', tier: 'brutal', profile: 'instintivo', pv: 40, pp: 0, guard: 8, move: '4,5m (3q)', atk: 'd8+d8 em área (RB+2 / 5 fixo; 2x dano de fogo/explosivo)', traits: ['agarrao_mortal', 'imune_dor'], tactic: 'Avança em massa ocupando 3x3m; dispersa ao cair abaixo de 10 PV. Sofre dano dobrado de fogo, explosivos e atropelamentos.' },
+  { name: 'Horda Média (15–25 Infectados)', tier: 'colossal', profile: 'instintivo', pv: 75, pp: 0, guard: 8, move: '4,5m (3q)', atk: 'd10+d8 em área (RB+3 / 7 fixo; 2x dano de fogo/explosivo)', traits: ['agarrao_mortal', 'imune_dor', 'presenca_aterradora'], tactic: 'Cerca veículos e derruba barricadas comuns em 2 rodadas. Armas de alvo único causam dano normal; área/fogo causam dano dobrado.' },
+  { name: 'Titã / Abominação Colossal', tier: 'colossal', profile: 'instintivo', pv: 72, pp: 4, guard: 10, move: '6m (4q)', atk: 'd12+d10 (RB+4 / 9 fixo)', traits: ['carapaca', 'investida_brutal', 'presenca_aterradora', 'recusa_cair'], tactic: 'Rompe paredes e veículos estacionados; exige foco coordenado, explosivos ou armadilhas pesadas.' },
+  { name: 'Rei dos Esporos (Colossal)', tier: 'colossal', profile: 'calculista', pv: 64, pp: 3, guard: 9, move: '4,5m (3q)', atk: 'd10+d10 + Nuvem (RB+4 / 8 fixo)', traits: ['esporos_toxicos', 'grito_atrator', 'regeneracao', 'presenca_aterradora'], tactic: 'Domina áreas fechadas; libera nuvem de esporos (exige Máscara de Gás) e chama 1d4 infectados menores.' },
+  { name: 'Comboio Blindado de Facção', tier: 'colossal', profile: 'calculista', pv: 60, pp: 4, guard: 11, move: '12m (8q)', atk: 'Carabinas/Atropelamento d10+d8 (RB+4 / 8 fixo)', traits: ['carapaca', 'atirador_disciplinado', 'fogo_cobertura'], tactic: 'Caminhonete reforçada com 4 combatentes; só para se o motor/pneus forem neutralizados ou o motorista cair.' }
 ];
 
 export const WEAPON_RANGES = [
@@ -665,3 +721,107 @@ export const GM_QUICK_NPCS = {
     'Precisa consertar um veículo quebrado a poucos quarteirões'
   ]
 };
+
+export const FACTIONS_PRESETS = [
+  {
+    id: 'guarda_ferrovia',
+    name: 'Guarda da Ferrovia',
+    stage: 'cauteloso',
+    territory: 'Pátio ferroviário, viadutos e trechos da rodovia principal',
+    motto: 'Ordem na linha, passagem só com pedágio.',
+    hook: 'Controlam um posto de combustível estratégico e trocam proteção por peças mecânicas ou combustível.'
+  },
+  {
+    id: 'coletivo_estufa',
+    name: 'Coletivo da Estufa',
+    stage: 'neutro',
+    territory: 'Antigo campus agrícola e galpões murados na periferia',
+    motto: 'Quem planta junto, sobrevive junto.',
+    hook: 'Produzem alimentos e remédios fitoterápicos, mas sofrem ataques noturnos de saqueadores e precisam de escolta.'
+  },
+  {
+    id: 'corvos_asfalto',
+    name: 'Corvos do Asfalto',
+    stage: 'hostil',
+    territory: 'Estradas secundárias, postos abandonados e áreas industriais',
+    motto: 'O que não está trancado pertence a quem chega primeiro.',
+    hook: 'Bando motorizado que monta bloqueios falsos e rastreia fumaça de assentamentos desprotegidos.'
+  },
+  {
+    id: 'sinal_torre',
+    name: 'Rede do Sinal (Operadores)',
+    stage: 'desconfiado',
+    territory: 'Torres de rádio em morros e abrigos subterrâneos',
+    motto: 'Informação salva mais vidas que munição.',
+    hook: 'Mantêm transmissões codificadas sobre clima, hordas e rotas seguras — cobram favores e baterias em troca.'
+  }
+];
+
+export const PREGEN_SURVIVORS = [
+  {
+    id: 'pregen_dra_clara',
+    name: 'Dra. Clara Mendes',
+    concept: 'Cirurgiã de plantão que transformou uma ambulância em clínica móvel.',
+    archetype: 'medico',
+    attributes: { fisico: 'd6', destreza: 'd6', acuidade: 'd8', intelecto: 'd10', espirito: 'd6' },
+    skills: { medicina: 'd8', primeiros_socorros: 'd6', biologia: 'd6', resiliencia: 'd6', percepcao: 'd6', conducao: 'd6' },
+    traits: ['maos_firmes', 'economico', 'sono_pesado'],
+    notes: 'Carrega prontuários de sobreviventes e nunca abandona um ferido sem tentar estabilizar.',
+    items: ['kit_medico', 'faca', 'lanterna', 'agua_potavel', 'racao_comida']
+  },
+  {
+    id: 'pregen_marcos',
+    name: 'Marcos "Marreta" Silva',
+    concept: 'Ex-operário de demolição acostumado a abrir passagem na força bruta.',
+    archetype: 'operario',
+    attributes: { fisico: 'd10', destreza: 'd6', acuidade: 'd6', intelecto: 'd4', espirito: 'd8' },
+    skills: { contundentes: 'd8', atletismo: 'd6', vigor: 'd6', lancas_hastes: 'd6', intimidacao: 'd6' },
+    traits: ['pele_dura', 'pavio_curto', 'desorganizado'],
+    notes: 'Prefere resolver portas trancadas com pé-de-cabra e segura a linha de frente para o grupo recuar.',
+    items: ['pe_cabra', 'marreta', 'protecao_leve', 'corda_gancho', 'agua_potavel']
+  },
+  {
+    id: 'pregen_rafaela',
+    name: 'Rafaela Duarte',
+    concept: 'Sobrevivencialista metódica que já tinha rotas de fuga mapeadas antes do colapso.',
+    archetype: 'sobrevivencialista',
+    attributes: { fisico: 'd6', destreza: 'd8', acuidade: 'd10', intelecto: 'd6', espirito: 'd4' },
+    skills: { sobrevivencia: 'd8', armadilhas: 'd6', carpintaria: 'd6', vigor: 'd6', arquearia: 'd6', furtividade: 'd6' },
+    traits: ['senso_direcao', 'olhos_penumbra', 'antissocial'],
+    notes: 'Sempre confere duas saídas antes de entrar em qualquer prédio e mantém estoque seco de emergência.',
+    items: ['arco_composto', 'aljava', 'faca', 'kit_acampamento', 'mochila_tatica']
+  },
+  {
+    id: 'pregen_tiago',
+    name: 'Tiago & "Faro"',
+    concept: 'Adestrador de cães de resgate que sobreviveu ao lado de seu pastor-alemão.',
+    archetype: 'adestrador',
+    attributes: { fisico: 'd8', destreza: 'd6', acuidade: 'd6', intelecto: 'd6', espirito: 'd10' },
+    skills: { lidar_animais: 'd8', sobrevivencia: 'd6', percepcao: 'd6', atletismo: 'd6', armas_curtas: 'd6' },
+    traits: ['sono_leve', 'voz_firme', 'claustrofobico'],
+    notes: 'Companheiro Fiel: Faro (cão de rastreio — 10 PV, Guarda 8, Desl. 9m). Alerta emboscadas antes do som.',
+    items: ['revolver', 'municao_leve', 'lanterna', 'faca', 'racao_comida']
+  },
+  {
+    id: 'pregen_diego',
+    name: 'Diego "Volante" Rocha',
+    concept: 'Motorista de entregas que conhece cada atalho, viaduto e estrada de terra da região.',
+    archetype: 'piloto',
+    attributes: { fisico: 'd6', destreza: 'd10', acuidade: 'd8', intelecto: 'd6', espirito: 'd4' },
+    skills: { conducao: 'd8', mecanica: 'd6', nautica: 'd6', reflexos: 'd6', armas_curtas: 'd6' },
+    traits: ['volante_seguro', 'maos_rapidas', 'fumante_ansioso'],
+    notes: 'Mantém sempre ferramentas básicas no porta-luvas e sabe improvisar ligações diretas.',
+    items: ['pistola', 'municao_leve', 'caixa_ferramentas', 'protecao_leve', 'galao_combustivel']
+  },
+  {
+    id: 'pregen_helena',
+    name: 'Helena Vasconcelos',
+    concept: 'Vigia de torre florestal com olhar treinado para fumaça, rastros e emboscadas.',
+    archetype: 'vigia',
+    attributes: { fisico: 'd4', destreza: 'd8', acuidade: 'd10', intelecto: 'd6', espirito: 'd6' },
+    skills: { percepcao: 'd8', sobrevivencia: 'd6', cartografia: 'd6', armas_longas: 'd6', furtividade: 'd6' },
+    traits: ['olho_aguia', 'sombra_silenciosa', 'saude_fragil'],
+    notes: 'Prefere posições elevadas, evita trocas de tiro próximas e registra movimentos de facções num caderno.',
+    items: ['carabina_caca', 'municao_pesada', 'binoculo', 'faca', 'radio']
+  }
+];
