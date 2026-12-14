@@ -551,3 +551,117 @@ export const VEHICLES_DATA = [
   { id: 'barco', name: 'Barco / Lancha', maxPv: 22, pp: 1, passengers: '6', slots: 30, move: '15m (10q)', impact: '+3', skill: 'Náutica', traits: 'Opera em rios e costa (Destreza + Náutica); ignora bloqueios terrestres.' }
 ];
 
+export const GM_WEATHER_EVENTS = [
+  '1. Neblina Densa — Visibilidade reduzida a alcance Curto (9m); -1 passo em Percepção visual e disparos Médios/Longos.',
+  '2. Chuva Forte / Temporal — Ruído constante encobre passos (+1 passo em Furtividade), mas dificulta ouvir ameaças e apagar fogo.',
+  '3. Calor Escaldante — Consumo de água dobrado na marcha; esforço físico prolongado pede Físico + Vigor (DT 8) contra Fadiga.',
+  '4. Noite Sem Lua / Escuridão Total — Sem lanterna ou fonte de luz, testes visuais sofrem -2 passos e ameaças atacam de surpresa.',
+  '5. Vento Cortante & Poeira — Derruba fogueiras abertas, espalha cinzas/esporos e impõe -1 passo em disparos Longos.',
+  '6. Garoa Fria & Umidade — Risco de Hipotermia se dormir sem abrigo seco; superfícies metálicas e telhados ficam escorregadios.',
+  '7. Silêncio Opressor — Nenhum som de fauna ou vento; qualquer ruído ecoa longe (Barulho atrai ameaças em 1–3 no 1d6 nesta cena).',
+  '8. Céu Limpo & Ar Seco — Clima estável; +1 passo em testes de Navegação/Sobrevivência para orientar-se ou avistar fumaça ao longe.'
+];
+
+export const GM_DANGER_SIGNS = [
+  '1. Marcas de Arrasto Frescas — Rastro escuro sumindo por uma porta entreaberta ou escada.',
+  '2. Alarme ou Rádio ao Longe — Som repetitivo ecoando a alguns quarteirões e atraindo infectados.',
+  '3. Fumaça de Fogueira Recente — Alguém acampou aqui há menos de uma hora; brasas ainda quentes.',
+  '4. Corpo Ainda Morno — Vítima recente de ataque humano ou animal; o responsável pode estar perto.',
+  '5. Armadilha Improvisada — Fio de latas, vidro espalhado ou laço tensionado na entrada principal.',
+  '6. Pegadas Múltiplas na Lama — Grupo organizado (4–6 pessoas) passou em fila recentemente.',
+  '7. Vidro Quebrado Há Pouco — Estilhaços limpos sobre a poeira; acesso forçado de dentro para fora.',
+  '8. Cães ou Aves Agitados — Animais fugindo de uma direção específica antes mesmo do grupo ver o perigo.',
+  '9. Sussurro / Batida Seca — Ruído abafado vindo de trás de uma parede, porta trancada ou porão.',
+  '10. Símbolo de Facção Fresco — Tinta ainda úmida marcando território, aviso de quarentena ou emboscada.'
+];
+
+export const GM_LOCATIONS = {
+  types: [
+    'Posto de Combustível',
+    'Clínica / UPA de Bairro',
+    'Galpão Industrial',
+    'Escola Pública',
+    'Supermercado Saqueado',
+    'Delegacia / Posto Policial',
+    'Farmácia de Esquina',
+    'Viaduto / Trecho de Rodovia',
+    'Oficina Mecânica',
+    'Prédio Residencial',
+    'Estação de Metrô / Trem',
+    'Igreja / Centro Comunitário',
+    'Armazém Agrícola',
+    'Hotel de Beira de Estrada',
+    'Torre de Rádio / Antena',
+    'Depósito de Ferragens'
+  ],
+  states: [
+    'Escuro e parcialmente alagado',
+    'Barricado por dentro com móveis pesados',
+    'Estrutura instável com rachaduras e entulho',
+    'Incendiado recentemente (cheiro forte de fuligem)',
+    'Ar viciado / bolsões de esporos ou mofo denso',
+    'Intacto demais — estranhamente silencioso',
+    'Tomado por vegetação e infiltrações',
+    'Revirado às pressas, como se alguém tivesse fugido',
+    'Gerador falhando com luzes piscando',
+    'Vidraças estouradas e vento atravessando tudo'
+  ],
+  complications: [
+    'Ninho adormecido de infectados no fundo do local',
+    'Dupla de saqueadores de vigia no andar superior',
+    'Armadilhas sonoras de lata e arame nos acessos',
+    'Predador solitário ou cão feral à espreita',
+    'Teto ou piso ameaçando ceder sob peso ou impacto',
+    'Porta principal travada ou tranca reforçada (exige ferramenta)',
+    'Grupo rival chegando pelo lado oposto em poucos minutos',
+    'Cacos de vidro e ferragens no chão (risco alto de Barulho)',
+    'Fumaça densa ou vazamento químico exigindo proteção',
+    'Saída bloqueada — só há uma rota estreita de fuga'
+  ],
+  hooks: [
+    'Bilhete ou diário pedindo socorro em um ponto próximo',
+    'Rádio portátil captando uma transmissão fraca e cortada',
+    'Mapa rabiscado na parede marcando uma rota segura (ou armadilha)',
+    'Sobrevivente ferido escondido num armário ou depósito',
+    'Veículo aparentemente inteiro estacionado, mas sem bateria ou chave',
+    'Mochila largada às pressas com sinais de quem saiu há minutos',
+    'Mensageiro caído carregando um recado para outra comunidade',
+    'Porta trancada com batidas ou respiração do outro lado',
+    'Marca de facção pintada indicando ponto de troca ou aviso',
+    'Pista diretamente ligada a um NPC ou facção que o grupo já conhece'
+  ]
+};
+
+export const GM_QUICK_NPCS = {
+  names: [
+    'Renato', 'Camila', 'Tadeu', 'Soraia', 'Breno', 'Nádia',
+    'Cássio', 'Lívia', 'Gerson', 'Helena', 'Rui', 'Marta',
+    'Vitor', 'Eliane', 'Davi', 'Raquel', 'Sérgio', 'Clara'
+  ],
+  roles: [
+    'Ex-paramédico(a)', 'Mecânico(a) de estrada', 'Batedor(a) solitário(a)',
+    'Ex-vigilante', 'Líder de pequeno abrigo', 'Mensageiro(a) de facção',
+    'Técnico(a) de rádio', 'Sucateiro(a)', 'Professor(a) improvisado(a)',
+    'Caçador(a) urbano(a)', 'Motorista de comboio', 'Fugitivo(a) de comunidade'
+  ],
+  traits: [
+    'Olhar atento, nunca vira as costas para a porta',
+    'Fala baixo e rápido, sempre checando o relógio',
+    'Tosse seca e mãos trêmulas de cansaço',
+    'Calmo(a) demais para a situação ao redor',
+    'Cicatriz recente no rosto e postura defensiva',
+    'Educado(a), mas mantém a mão perto da arma',
+    'Carrega um rádio desligado pendurado no ombro',
+    'Desconfia de grupos grandes, prefere falar com uma só pessoa'
+  ],
+  motives: [
+    'Precisa de remédio ou curativo para alguém escondido perto',
+    'Busca abrigo seguro antes do anoitecer',
+    'Quer trocar informação de rota por água ou munição',
+    'Está fugindo de saqueadores que o(a) rastreiam',
+    'Procura um familiar desaparecido há semanas',
+    'Quer confirmar se a área está limpa antes de chamar seu grupo',
+    'Esconde um segredo sobre o local onde os personagens estão',
+    'Precisa consertar um veículo quebrado a poucos quarteirões'
+  ]
+};
