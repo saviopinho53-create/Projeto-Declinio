@@ -25,7 +25,10 @@ import {
   THREAT_CHASSIS,
   THREAT_PROFILES,
   THREAT_TRAITS,
-  BESTIARY_PRESETS
+  BESTIARY_PRESETS,
+  WEAPON_RANGES,
+  WEAPON_PROPERTIES,
+  VEHICLES_DATA
 } from './data.js';
 import { initFirebaseAuth } from './firebase.js';
 
@@ -1602,9 +1605,12 @@ function bindEvents() {
 
   function showLibraryView() {
     document.body.classList.remove('in-sheet');
+    document.getElementById('global-menu-popover')?.classList.add('hidden');
+    window.scrollTo({ top: 0, behavior: 'instant' });
     document.getElementById('view-library')?.classList.remove('hidden');
     document.getElementById('view-sheet')?.classList.add('hidden');
     document.getElementById('page-4')?.classList.add('hidden');
+    document.getElementById('view-settlement')?.classList.add('hidden');
     document.getElementById('btn-back-library')?.classList.add('hidden');
     document.getElementById('brand-logo')?.classList.remove('hidden');
     document.getElementById('sheet-nav')?.classList.add('hidden');
@@ -1622,6 +1628,7 @@ function bindEvents() {
     }
     document.getElementById('view-library')?.classList.add('hidden');
     document.getElementById('page-4')?.classList.add('hidden');
+    document.getElementById('view-settlement')?.classList.add('hidden');
     document.getElementById('view-sheet')?.classList.remove('hidden');
     document.getElementById('btn-back-library')?.classList.remove('hidden');
     document.getElementById('brand-logo')?.classList.add('hidden');
@@ -1751,6 +1758,7 @@ function bindEvents() {
   window.__showLibraryFn = showLibraryView;
 
   document.getElementById('btn-back-library')?.addEventListener('click', showLibraryView);
+  document.getElementById('btn-mobile-back-lib')?.addEventListener('click', showLibraryView);
   document.getElementById('btn-open-master')?.addEventListener('click', openMasterView);
   document.getElementById('lib-search')?.addEventListener('input', renderLibraryGrid);
   document.getElementById('lib-filter-arch')?.addEventListener('change', renderLibraryGrid);
@@ -2438,10 +2446,8 @@ function bindEvents() {
     const r = rollDie(6);
     const msg =
       r <= 2
-        ? `${r} — Silencioso (sem atenção)`
-        : r <= 4
-        ? `${r} — Chama atenção próxima`
-        : `${r} — BARULHO ALTO! Atrai infectados/horda!`;
+        ? `${r} — BARULHO ATRAI AMEAÇAS! 1d4 Menores (ou patrulha) chegam em 1d4 rodadas.`
+        : `${r} — Sem resposta imediata no perímetro.`;
     document.getElementById('noise-roll-result').textContent = msg;
   });
 
@@ -2711,3 +2717,700 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-google-login').addEventListener('click', () => cloudAPI?.login());
   document.getElementById('btn-google-logout').addEventListener('click', () => cloudAPI?.logout());
 });
+
+
+// =============================================================================
+// V24.0 — ASSENTAMENTO COMPARTILHADO POR CÓDIGO + VEÍCULOS + REFERÊNCIA ARSENAL
+// =============================================================================
+const SHARED_SETTLEMENT_KEY = 'declinio_shared_settlement_v24';
+const RECENT_SETTLEMENTS_KEY = 'declinio_recent_settlements_v24';
+
+let sharedSettlement = null;
+let sharedSettlementCloudMode = false;
+
+function createDefaultSharedSettlement(code, name) {
+  return {
+    code: String(code || '').trim().toUpperCase(),
+    name: (name || 'Novo Assentamento').trim(),
+    size: 'abrigo',
+    location: 'rural',
+    pop: 6,
+    sec: 2,
+    moral: 5,
+    sup: 6,
+    mat: 4,
+    fuel: 2,
+    improvements: [],
+    vehicles: [],
+    stash: [],
+    lastEvent: '',
+    notes: '',
+    updatedAt: Date.now()
+  };
+}
+
+function generateSettlementCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+function loadRecentSettlements() {
+  try {
+    const raw = localStorage.getItem(RECENT_SETTLEMENTS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberRecentSettlement(code, name) {
+  if (!code) return;
+  const clean = String(code).trim().toUpperCase();
+  const list = loadRecentSettlements().filter((x) => x.code !== clean);
+  list.unshift({ code: clean, name: name || 'Assentamento', ts: Date.now() });
+  try {
+    localStorage.setItem(RECENT_SETTLEMENTS_KEY, JSON.stringify(list.slice(0, 6)));
+  } catch {}
+}
+
+function persistSharedSettlement(pushCloud = true) {
+  if (!sharedSettlement) return;
+  sharedSettlement.updatedAt = Date.now();
+  try {
+    localStorage.setItem(SHARED_SETTLEMENT_KEY, JSON.stringify(sharedSettlement));
+  } catch {}
+  rememberRecentSettlement(sharedSettlement.code, sharedSettlement.name);
+  if (pushCloud && cloudAPI && currentUser && sharedSettlement.code) {
+    sharedSettlementCloudMode = true;
+    cloudAPI.saveSettlement(sharedSettlement);
+  }
+}
+
+function connectSettlementRealtime(code) {
+  if (!cloudAPI || !currentUser || !code) {
+    sharedSettlementCloudMode = false;
+    return;
+  }
+  sharedSettlementCloudMode = true;
+  cloudAPI.subscribeSettlement(
+    code,
+    (remoteData, hasPending) => {
+      if (!remoteData || hasPending) return;
+      if (!sharedSettlement || remoteData.code === sharedSettlement.code) {
+        if (!sharedSettlement || (remoteData.updatedAt || 0) >= (sharedSettlement.updatedAt || 0)) {
+          sharedSettlement = {
+            ...createDefaultSharedSettlement(remoteData.code, remoteData.name),
+            ...remoteData
+          };
+          try {
+            localStorage.setItem(SHARED_SETTLEMENT_KEY, JSON.stringify(sharedSettlement));
+          } catch {}
+          renderSharedSettlement();
+        }
+      }
+    },
+    (err) => {
+      console.warn('Settlement realtime fallback:', err);
+      sharedSettlementCloudMode = false;
+      renderSharedSettlement();
+    }
+  );
+}
+
+function openSettlementView() {
+  document.body.classList.remove('in-sheet');
+  document.getElementById('view-library')?.classList.add('hidden');
+  document.getElementById('view-sheet')?.classList.add('hidden');
+  document.getElementById('page-4')?.classList.add('hidden');
+  document.getElementById('view-settlement')?.classList.remove('hidden');
+  document.getElementById('btn-back-library')?.classList.remove('hidden');
+  document.getElementById('brand-logo')?.classList.add('hidden');
+  document.getElementById('sheet-nav')?.classList.add('hidden');
+  document.getElementById('btn-export-json')?.classList.add('hidden');
+  document.getElementById('btn-print')?.classList.add('hidden');
+  document.getElementById('global-menu-popover')?.classList.add('hidden');
+
+  if (!sharedSettlement) {
+    try {
+      const saved = localStorage.getItem(SHARED_SETTLEMENT_KEY);
+      if (saved) {
+        sharedSettlement = JSON.parse(saved);
+        if (sharedSettlement?.code && currentUser && cloudAPI) {
+          connectSettlementRealtime(sharedSettlement.code);
+        }
+      }
+    } catch {}
+  }
+  renderSharedSettlement();
+}
+
+function renderSharedSettlement() {
+  const connectPanel = document.getElementById('sh-connect-panel');
+  const workspace = document.getElementById('sh-workspace');
+  const titleEl = document.getElementById('sh-title-display');
+  const codeBadge = document.getElementById('sh-code-badge');
+  const syncPill = document.getElementById('sh-sync-pill');
+  const btnCopy = document.getElementById('btn-sh-copy-code');
+  const btnLeave = document.getElementById('btn-sh-leave');
+
+  // Recent list
+  const recents = loadRecentSettlements();
+  const recentWrap = document.getElementById('sh-recent-wrap');
+  const recentList = document.getElementById('sh-recent-list');
+  if (recentWrap && recentList) {
+    if (recents.length > 0) {
+      recentWrap.classList.remove('hidden');
+      recentList.innerHTML = recents
+        .map(
+          (r) =>
+            `<button class="pd-btn px-3 py-1 text-xs sh-recent-btn" data-code="${escapeHtml(r.code)}"><span class="font-mono font-bold">${escapeHtml(r.code)}</span> · ${escapeHtml(r.name)}</button>`
+        )
+        .join('');
+    } else {
+      recentWrap.classList.add('hidden');
+    }
+  }
+
+  if (!sharedSettlement) {
+    if (titleEl) titleEl.textContent = 'Assentamento';
+    connectPanel?.classList.remove('hidden');
+    workspace?.classList.add('hidden');
+    codeBadge?.classList.add('hidden');
+    btnCopy?.classList.add('hidden');
+    btnLeave?.classList.add('hidden');
+    if (syncPill) syncPill.textContent = currentUser ? '☁ Pronto para sincronizar' : 'Modo Local (entre no Google para sincronizar)';
+    return;
+  }
+
+  connectPanel?.classList.add('hidden');
+  workspace?.classList.remove('hidden');
+  codeBadge?.classList.remove('hidden');
+  btnCopy?.classList.remove('hidden');
+  btnLeave?.classList.remove('hidden');
+
+  const s = sharedSettlement;
+  if (titleEl) titleEl.textContent = s.name || 'Assentamento';
+  if (codeBadge) codeBadge.textContent = `CÓD: ${s.code}`;
+  if (syncPill) {
+    syncPill.textContent =
+      currentUser && sharedSettlementCloudMode
+        ? '☁ Ao vivo (Compartilhado)'
+        : 'Modo Local (entre no Google para sincronizar)';
+  }
+
+  const nameInput = document.getElementById('sh-name');
+  if (nameInput && document.activeElement !== nameInput) nameInput.value = s.name || '';
+  const sizeSel = document.getElementById('sh-size');
+  if (sizeSel) sizeSel.value = s.size || 'abrigo';
+  const locSel = document.getElementById('sh-location');
+  if (locSel) locSel.value = s.location || 'rural';
+
+  const sizeInfo = SETTLEMENT_SIZES[s.size] || SETTLEMENT_SIZES.abrigo;
+  const maxImpr = s.location === 'movel' ? 2 : sizeInfo.maxImpr;
+
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(val);
+  };
+  setTxt('sh-val-pop', s.pop ?? 0);
+  setTxt('sh-max-pop', `máx. ${sizeInfo.maxPop}`);
+  setTxt('sh-val-sec', s.sec ?? 0);
+  setTxt('sh-val-moral', s.moral ?? 0);
+  setTxt('sh-val-sup', s.sup ?? 0);
+  setTxt('sh-val-mat', s.mat ?? 0);
+  setTxt('sh-val-fuel', s.fuel ?? 0);
+
+  // Cycle math
+  const imprs = Array.isArray(s.improvements) ? s.improvements : [];
+  let prod = s.location === 'rural' ? 2 : 0;
+  if (imprs.includes('horta')) prod += 2;
+  if (imprs.includes('purificador')) prod += 2;
+  const cons = Math.max(1, Math.ceil((Number(s.pop) || 0) / 5));
+  const net = prod - cons;
+  setTxt('sh-cycle-summary', `Consumo: -${cons}/ciclo`);
+  setTxt(
+    'sh-cycle-math',
+    `Ciclo: Produção +${prod} Supr. | Consumo -${cons} Supr. | Saldo ${net >= 0 ? '+' : ''}${net}/ciclo`
+  );
+  setTxt('sh-impr-count', `${imprs.length} / ${maxImpr}`);
+
+  // Last event
+  const evEl = document.getElementById('sh-last-event');
+  if (evEl) {
+    if (s.lastEvent) {
+      evEl.classList.remove('hidden');
+      evEl.textContent = s.lastEvent;
+    } else {
+      evEl.classList.add('hidden');
+    }
+  }
+
+  // Improvements grid
+  const imprGrid = document.getElementById('sh-improvements-grid');
+  if (imprGrid) {
+    imprGrid.innerHTML = SETTLEMENT_IMPROVEMENTS.map((imp) => {
+      const owned = imprs.includes(imp.id);
+      return `
+        <div class="pd-well p-2.5 flex flex-col justify-between gap-1.5 ${owned ? 'border-l-4 border-l-[#3d6b4c]' : ''}">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold ink">${escapeHtml(imp.name)}</div>
+              <div class="text-[10px] font-mono ink-mute">${imp.cost} Mat · ${escapeHtml(imp.skill)}</div>
+            </div>
+            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded ${owned ? 'badge-ok' : 'badge-neutral'}">${owned ? 'ATIVA' : 'DISP.'}</span>
+          </div>
+          <div class="text-[11px] ink-dim leading-snug">${escapeHtml(imp.effect)}</div>
+          <div class="flex gap-1.5 pt-1">
+            ${
+              owned
+                ? `<button class="pd-btn text-[10px] px-2 py-1 sh-impr-toggle" data-id="${imp.id}" data-mode="remove">Remover</button>`
+                : `<button class="pd-btn-primary text-[10px] px-2 py-1 sh-impr-toggle" data-id="${imp.id}" data-mode="buy">Construir (-${imp.cost})</button>
+                   <button class="pd-btn text-[10px] px-2 py-1 sh-impr-toggle" data-id="${imp.id}" data-mode="buy50" title="Engenheiro ou Político (-50%)">50% (-${Math.ceil(imp.cost / 2)})</button>
+                   <button class="pd-btn text-[10px] px-2 py-1 sh-impr-toggle" data-id="${imp.id}" data-mode="free" title="Marcar sem gastar materiais">Grátis</button>`
+            }
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Vehicles list
+  const vehList = document.getElementById('sh-vehicles-list');
+  const vehicles = Array.isArray(s.vehicles) ? s.vehicles : [];
+  if (vehList) {
+    if (vehicles.length === 0) {
+      vehList.innerHTML = `<div class="pd-well p-3 text-xs ink-mute text-center">Nenhum veículo na garagem. Adicione acima (Motocicleta, Carro, SUV, Van, Caminhão ou Barco).</div>`;
+    } else {
+      vehList.innerHTML = vehicles
+        .map((v, idx) => {
+          const broken = (v.pv ?? 0) <= 0;
+          return `
+            <div class="pd-well p-3 space-y-1.5 ${broken ? 'border-l-4 border-l-[#8f1d1d]' : ''}">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold ink">${escapeHtml(v.name)}</span>
+                  <span class="font-mono text-[10px] px-1.5 py-0.5 rounded ${broken ? 'badge-danger' : 'badge-neutral'}">${broken ? 'QUEBRADO' : `${v.skill} · ${v.move}`}</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button class="pd-btn px-1.5 py-0.5 text-[10px] sh-veh-pv" data-idx="${idx}" data-delta="-5">-5</button>
+                  <button class="pd-btn px-1.5 py-0.5 text-[10px] sh-veh-pv" data-idx="${idx}" data-delta="-1">-1</button>
+                  <span class="font-mono text-xs font-bold ink px-1.5">${v.pv}/${v.maxPv} PV</span>
+                  <button class="pd-btn px-1.5 py-0.5 text-[10px] sh-veh-pv" data-idx="${idx}" data-delta="1">+1</button>
+                  ${broken ? `<button class="pd-btn-primary px-2 py-0.5 text-[10px] sh-veh-repair" data-idx="${idx}" title="Gasta 2 Materiais">Reparar (-2M)</button>` : ''}
+                  <button class="pd-btn-danger px-1.5 py-0.5 text-[10px] sh-veh-del" data-idx="${idx}" title="Remover veículo">×</button>
+                </div>
+              </div>
+              <div class="text-[10px] font-mono ink-mute">PP ${v.pp} · Ocup. ${escapeHtml(v.passengers)} · Porta-malas ${v.slots} Slots · Impacto ${escapeHtml(v.impact)}</div>
+              <div class="text-[11px] ink-dim">${escapeHtml(v.traits)}</div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+  }
+
+  // Shared Stash
+  const stashList = document.getElementById('sh-stash-list');
+  const stash = Array.isArray(s.stash) ? s.stash : [];
+  if (stashList) {
+    if (stash.length === 0) {
+      stashList.innerHTML = `<div class="col-span-full pd-well p-3 text-xs ink-mute text-center">Armazém vazio. Adicione itens compartilhados do grupo acima.</div>`;
+    } else {
+      stashList.innerHTML = stash
+        .map(
+          (item, idx) => `
+          <div class="pd-well p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold ink truncate">${escapeHtml(item.name)}</div>
+              ${item.note ? `<div class="text-[10px] ink-mute truncate">${escapeHtml(item.note)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button class="pd-btn w-6 h-6 text-xs sh-stash-qty" data-idx="${idx}" data-delta="-1">−</button>
+              <span class="font-mono text-xs font-bold ink min-w-[2ch] text-center">${item.qty || 1}</span>
+              <button class="pd-btn w-6 h-6 text-xs sh-stash-qty" data-idx="${idx}" data-delta="1">+</button>
+              <button class="pd-btn-danger w-6 h-6 text-xs sh-stash-del" data-idx="${idx}">×</button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+  }
+
+  const notesEl = document.getElementById('sh-notes');
+  if (notesEl && document.activeElement !== notesEl) notesEl.value = s.notes || '';
+}
+
+function initV24Features() {
+  // 1. Render Arsenal Ranges & Properties reference
+  const rangesEl = document.getElementById('arsenal-ranges-table');
+  if (rangesEl) {
+    rangesEl.innerHTML = WEAPON_RANGES.map(
+      (r) => `<div class="p-2 rounded border hairline"><span class="font-bold ink">${escapeHtml(r.name)}</span> <span class="font-mono text-[11px] ochre">(${escapeHtml(r.dist)})</span><div class="text-[11px] ink-dim mt-0.5">${escapeHtml(r.desc)}</div></div>`
+    ).join('');
+  }
+  const propsEl = document.getElementById('arsenal-properties-table');
+  if (propsEl) {
+    propsEl.innerHTML = WEAPON_PROPERTIES.map(
+      (pr) => `<div class="p-2 rounded border hairline"><strong class="ink">${escapeHtml(pr.name)}:</strong> <span class="ink-dim">${escapeHtml(pr.desc)}</span></div>`
+    ).join('');
+  }
+
+  // 2. Etapa 5 Starter Kit quick button
+  document.getElementById('btn-apply-starter-kit')?.addEventListener('click', () => {
+    const c = getActiveSurvivor();
+    if (!c) return;
+    const starterIds = [
+      { id: 'racao_comida', qty: 2 },
+      { id: 'agua_potavel', qty: 2 },
+      { id: 'lanterna', qty: 1 }
+    ];
+    if (!Array.isArray(c.inventory)) c.inventory = [];
+    starterIds.forEach(({ id, qty }) => {
+      const tmpl = CATALOG_ITEMS.find((x) => x.id === id);
+      if (!tmpl) return;
+      const existing = c.inventory.find((i) => i.catalogId === id || i.name === tmpl.name);
+      if (existing) {
+        existing.qty = (Number(existing.qty) || 1) + qty;
+      } else {
+        c.inventory.push({
+          id: `item_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          catalogId: tmpl.id,
+          name: tmpl.name,
+          category: tmpl.category,
+          slots: tmpl.slots,
+          qty,
+          equipped: false,
+          prop: tmpl.prop || ''
+        });
+      }
+    });
+    saveToStorage();
+    renderAll();
+    showToast('Kit Inicial (Etapa 5) adicionado: 2 Rações, 2 Águas e 1 Lanterna Tática!');
+  });
+
+  // 3. Populate Settlement selects
+  const shSize = document.getElementById('sh-size');
+  if (shSize) {
+    shSize.innerHTML = Object.entries(SETTLEMENT_SIZES)
+      .map(([k, v]) => `<option value="${k}">${escapeHtml(v.name)} (máx. ${v.maxPop} / ${v.maxImpr} melh.)</option>`)
+      .join('');
+  }
+  const shLoc = document.getElementById('sh-location');
+  if (shLoc) {
+    shLoc.innerHTML = Object.entries(SETTLEMENT_LOCATIONS)
+      .map(([k, v]) => `<option value="${k}">${escapeHtml(v.name)} — ${escapeHtml(v.bonus)}</option>`)
+      .join('');
+  }
+  const shVehSel = document.getElementById('sh-vehicle-select');
+  if (shVehSel) {
+    shVehSel.innerHTML = VEHICLES_DATA.map(
+      (v) => `<option value="${v.id}">${escapeHtml(v.name)} (${v.maxPv} PV / ${v.slots} Slots)</option>`
+    ).join('');
+  }
+  const shStashCat = document.getElementById('sh-stash-catalog');
+  if (shStashCat) {
+    shStashCat.innerHTML = CATALOG_ITEMS.map(
+      (it) => `<option value="${it.id}">[${escapeHtml(it.category)}] ${escapeHtml(it.name)}</option>`
+    ).join('');
+  }
+
+  // 4. Navigation triggers to Shared Settlement
+  ['btn-menu-settlement', 'btn-lib-settlement', 'btn-mobile-settlement', 'btn-desk-settlement'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('click', openSettlementView);
+  });
+
+  // 5. Create / Join / Leave / Copy code
+  document.getElementById('btn-sh-create')?.addEventListener('click', async () => {
+    const name = document.getElementById('sh-create-name')?.value?.trim() || 'Novo Assentamento';
+    const code = generateSettlementCode();
+    sharedSettlement = createDefaultSharedSettlement(code, name);
+    persistSharedSettlement(false);
+    if (cloudAPI && currentUser) {
+      const ok = await cloudAPI.saveSettlementImmediate(sharedSettlement);
+      if (ok) {
+        connectSettlementRealtime(code);
+        showToast(`Assentamento criado na nuvem! Código: ${code}`);
+      } else {
+        showToast(`Assentamento criado localmente (código ${code}).`);
+      }
+    } else {
+      showToast(`Assentamento local criado (código ${code}). Entre no Google para compartilhar ao vivo!`);
+    }
+    renderSharedSettlement();
+  });
+
+  async function joinSettlementByCode(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) {
+      showToast('Digite um código de assentamento válido.');
+      return;
+    }
+    if (cloudAPI && currentUser) {
+      try {
+        const remote = await cloudAPI.getSettlementByCode(code);
+        if (!remote) {
+          showToast(`Nenhum assentamento encontrado com o código ${code}.`);
+          return;
+        }
+        sharedSettlement = { ...createDefaultSharedSettlement(code, remote.name), ...remote, code };
+        persistSharedSettlement(false);
+        connectSettlementRealtime(code);
+        renderSharedSettlement();
+        showToast(`Conectado ao assentamento "${sharedSettlement.name}" (${code})!`);
+      } catch {
+        showToast('Erro ao buscar assentamento na nuvem. Verifique sua conexão.');
+      }
+    } else {
+      showToast('Faça login com Google no Menu para entrar em um assentamento compartilhado por código.');
+    }
+  }
+
+  document.getElementById('btn-sh-join')?.addEventListener('click', () => {
+    joinSettlementByCode(document.getElementById('sh-join-code')?.value);
+  });
+
+  document.getElementById('sh-recent-list')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.sh-recent-btn');
+    if (!btn) return;
+    const code = btn.dataset.code;
+    if (currentUser && cloudAPI) {
+      joinSettlementByCode(code);
+    } else {
+      try {
+        const saved = localStorage.getItem(SHARED_SETTLEMENT_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.code === code) {
+            sharedSettlement = parsed;
+            renderSharedSettlement();
+            return;
+          }
+        }
+      } catch {}
+      showToast('Entre com Google para carregar assentamentos da nuvem.');
+    }
+  });
+
+  document.getElementById('btn-sh-copy-code')?.addEventListener('click', () => {
+    if (!sharedSettlement?.code) return;
+    navigator.clipboard?.writeText(sharedSettlement.code).then(
+      () => showToast(`Código ${sharedSettlement.code} copiado! Envie para o grupo.`),
+      () => showToast(`Código do Assentamento: ${sharedSettlement.code}`)
+    );
+  });
+
+  document.getElementById('btn-sh-leave')?.addEventListener('click', () => {
+    cloudAPI?.unsubscribeSettlement?.();
+    sharedSettlement = null;
+    sharedSettlementCloudMode = false;
+    renderSharedSettlement();
+  });
+
+  // 6. Field edits
+  document.getElementById('sh-name')?.addEventListener('input', (e) => {
+    if (!sharedSettlement) return;
+    sharedSettlement.name = e.target.value;
+    const t = document.getElementById('sh-title-display');
+    if (t) t.textContent = sharedSettlement.name || 'Assentamento';
+    persistSharedSettlement(true);
+  });
+  document.getElementById('sh-size')?.addEventListener('change', (e) => {
+    if (!sharedSettlement) return;
+    sharedSettlement.size = e.target.value;
+    persistSharedSettlement(true);
+    renderSharedSettlement();
+  });
+  document.getElementById('sh-location')?.addEventListener('change', (e) => {
+    if (!sharedSettlement) return;
+    sharedSettlement.location = e.target.value;
+    persistSharedSettlement(true);
+    renderSharedSettlement();
+  });
+  document.getElementById('sh-notes')?.addEventListener('input', (e) => {
+    if (!sharedSettlement) return;
+    sharedSettlement.notes = e.target.value;
+    persistSharedSettlement(true);
+  });
+
+  // Stepper buttons
+  document.getElementById('view-settlement')?.addEventListener('click', (e) => {
+    const stepBtn = e.target.closest('.sh-step-btn');
+    if (stepBtn && sharedSettlement) {
+      const field = stepBtn.dataset.field;
+      const delta = Number(stepBtn.dataset.delta);
+      let next = (Number(sharedSettlement[field]) || 0) + delta;
+      if (field === 'sec' || field === 'moral') next = Math.max(0, Math.min(10, next));
+      else next = Math.max(0, next);
+      sharedSettlement[field] = next;
+      persistSharedSettlement(true);
+      renderSharedSettlement();
+      return;
+    }
+
+    const impBtn = e.target.closest('.sh-impr-toggle');
+    if (impBtn && sharedSettlement) {
+      const id = impBtn.dataset.id;
+      const mode = impBtn.dataset.mode;
+      const imp = SETTLEMENT_IMPROVEMENTS.find((x) => x.id === id);
+      if (!imp) return;
+      if (!Array.isArray(sharedSettlement.improvements)) sharedSettlement.improvements = [];
+      if (mode === 'remove') {
+        sharedSettlement.improvements = sharedSettlement.improvements.filter((x) => x !== id);
+      } else {
+        const cost = mode === 'buy' ? imp.cost : mode === 'buy50' ? Math.ceil(imp.cost / 2) : 0;
+        if (cost > 0 && (Number(sharedSettlement.mat) || 0) < cost) {
+          showToast(`Materiais insuficientes! Precisa de ${cost} Materiais.`);
+          return;
+        }
+        if (cost > 0) sharedSettlement.mat = (Number(sharedSettlement.mat) || 0) - cost;
+        if (!sharedSettlement.improvements.includes(id)) sharedSettlement.improvements.push(id);
+        showToast(`Melhoria "${imp.name}" construída!`);
+      }
+      persistSharedSettlement(true);
+      renderSharedSettlement();
+      return;
+    }
+
+    const pvBtn = e.target.closest('.sh-veh-pv');
+    if (pvBtn && sharedSettlement) {
+      const idx = Number(pvBtn.dataset.idx);
+      const delta = Number(pvBtn.dataset.delta);
+      const v = sharedSettlement.vehicles?.[idx];
+      if (!v) return;
+      v.pv = Math.max(0, Math.min(v.maxPv, (Number(v.pv) || 0) + delta));
+      persistSharedSettlement(true);
+      renderSharedSettlement();
+      return;
+    }
+
+    const repBtn = e.target.closest('.sh-veh-repair');
+    if (repBtn && sharedSettlement) {
+      const idx = Number(repBtn.dataset.idx);
+      const v = sharedSettlement.vehicles?.[idx];
+      if (!v) return;
+      if ((Number(sharedSettlement.mat) || 0) < 2) {
+        showToast('Precisa de 2 Materiais para reparar um veículo Quebrado.');
+        return;
+      }
+      sharedSettlement.mat -= 2;
+      v.pv = Math.ceil(v.maxPv / 2);
+      persistSharedSettlement(true);
+      renderSharedSettlement();
+      showToast(`${v.name} reparado (${v.pv}/${v.maxPv} PV)!`);
+      return;
+    }
+
+    const delVeh = e.target.closest('.sh-veh-del');
+    if (delVeh && sharedSettlement) {
+      sharedSettlement.vehicles.splice(Number(delVeh.dataset.idx), 1);
+      persistSharedSettlement(true);
+      renderSharedSettlement();
+      return;
+    }
+
+    const stashQty = e.target.closest('.sh-stash-qty');
+    if (stashQty && sharedSettlement) {
+      const idx = Number(stashQty.dataset.idx);
+      const item = sharedSettlement.stash?.[idx];
+      if (!item) return;
+      item.qty = Math.max(1, (Number(item.qty) || 1) + Number(stashQty.dataset.delta));
+      persistSharedSettlement(true);
+      renderSharedSettlement();
+      return;
+    }
+
+    const stashDel = e.target.closest('.sh-stash-del');
+    if (stashDel && sharedSettlement) {
+      sharedSettlement.stash.splice(Number(stashDel.dataset.idx), 1);
+      persistSharedSettlement(true);
+      renderSharedSettlement();
+      return;
+    }
+  });
+
+  // Add Vehicle
+  document.getElementById('btn-sh-add-vehicle')?.addEventListener('click', () => {
+    if (!sharedSettlement) return;
+    const vid = document.getElementById('sh-vehicle-select')?.value;
+    const tmpl = VEHICLES_DATA.find((x) => x.id === vid);
+    if (!tmpl) return;
+    if (!Array.isArray(sharedSettlement.vehicles)) sharedSettlement.vehicles = [];
+    sharedSettlement.vehicles.push({ ...tmpl, pv: tmpl.maxPv });
+    persistSharedSettlement(true);
+    renderSharedSettlement();
+    showToast(`${tmpl.name} adicionado à garagem!`);
+  });
+
+  // Add Stash Item (Catalog / Custom)
+  document.getElementById('btn-sh-add-catalog-item')?.addEventListener('click', () => {
+    if (!sharedSettlement) return;
+    const cid = document.getElementById('sh-stash-catalog')?.value;
+    const tmpl = CATALOG_ITEMS.find((x) => x.id === cid);
+    if (!tmpl) return;
+    if (!Array.isArray(sharedSettlement.stash)) sharedSettlement.stash = [];
+    const ex = sharedSettlement.stash.find((x) => x.name === tmpl.name);
+    if (ex) ex.qty = (Number(ex.qty) || 1) + 1;
+    else sharedSettlement.stash.push({ name: tmpl.name, qty: 1, note: tmpl.category });
+    persistSharedSettlement(true);
+    renderSharedSettlement();
+  });
+
+  document.getElementById('btn-sh-add-custom-item')?.addEventListener('click', () => {
+    if (!sharedSettlement) return;
+    const inp = document.getElementById('sh-stash-custom-name');
+    const name = inp?.value?.trim();
+    if (!name) return;
+    if (!Array.isArray(sharedSettlement.stash)) sharedSettlement.stash = [];
+    sharedSettlement.stash.push({ name, qty: 1, note: 'Personalizado' });
+    inp.value = '';
+    persistSharedSettlement(true);
+    renderSharedSettlement();
+  });
+
+  // Run Cycle & Roll Events
+  document.getElementById('btn-sh-run-cycle')?.addEventListener('click', () => {
+    if (!sharedSettlement) return;
+    const imprs = sharedSettlement.improvements || [];
+    let prod = sharedSettlement.location === 'rural' ? 2 : 0;
+    if (imprs.includes('horta')) prod += 2;
+    if (imprs.includes('purificador')) prod += 2;
+    const cons = Math.max(1, Math.ceil((Number(sharedSettlement.pop) || 0) / 5));
+    const after = (Number(sharedSettlement.sup) || 0) + prod - cons;
+    if (after < 0) {
+      sharedSettlement.sup = 0;
+      sharedSettlement.moral = Math.max(0, (Number(sharedSettlement.moral) || 0) - 2);
+      sharedSettlement.lastEvent = `Ciclo fechado com escassez! Suprimentos zeraram e Moral caiu -2 (moradores sofrem Fome/Sede).`;
+      showToast('Escassez no ciclo! Moral -2.');
+    } else {
+      sharedSettlement.sup = after;
+      sharedSettlement.lastEvent = `Ciclo fechado: +${prod} produzidos, -${cons} consumidos. Estoque atual: ${after} Suprimentos.`;
+      showToast(`Ciclo fechado! Suprimentos: ${after}.`);
+    }
+    persistSharedSettlement(true);
+    renderSharedSettlement();
+  });
+
+  document.getElementById('btn-sh-roll-event')?.addEventListener('click', () => {
+    if (!sharedSettlement) return;
+    const r = rollDie(10);
+    const ev = SETTLEMENT_EVENTS[r - 1] || SETTLEMENT_EVENTS[0];
+    sharedSettlement.lastEvent = `Evento do Assentamento (1d10 = ${r}): ${ev.name} — ${ev.desc}`;
+    persistSharedSettlement(true);
+    renderSharedSettlement();
+  });
+
+  document.getElementById('btn-sh-roll-road')?.addEventListener('click', () => {
+    if (!sharedSettlement) return;
+    const r = rollDie(12);
+    const txt = ROAD_EVENTS[r - 1] || ROAD_EVENTS[0];
+    sharedSettlement.lastEvent = `Evento de Estrada (1d12 = ${r}): ${txt}`;
+    persistSharedSettlement(true);
+    renderSharedSettlement();
+  });
+}
+
+initV24Features();
