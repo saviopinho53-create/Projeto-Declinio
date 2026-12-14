@@ -1,4 +1,4 @@
-const CACHE_NAME = 'projeto-declinio-v23.3';
+const CACHE_NAME = 'projeto-declinio-v24-0';
 const ASSETS = [
   './',
   './index.html',
