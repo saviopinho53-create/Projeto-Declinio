@@ -512,5 +512,42 @@ export const BESTIARY_PRESETS = [
   { name: 'Corredor', tier: 'perigosa', profile: 'instintivo', pv: 18, pp: 0, guard: 9, move: '9m (6q)', atk: 'd8+d8 (RB+2 / 5 fixo)', traits: ['veloz', 'agarrao_mortal'], tactic: 'Flanqueia e agarra alvos isolados ou recarregando.' },
   { name: 'Inchado', tier: 'perigosa', profile: 'calculista', pv: 24, pp: 1, guard: 8, move: '4,5m (3q)', atk: 'd8+d8 (RB+2 / 5 fixo)', traits: ['instavel_inchado', 'grito_atrator'], tactic: 'Aproxima-se para explodir junto ao grupo e grita no início da cena.' },
   { name: 'Brutamontes Mutante', tier: 'brutal', profile: 'instintivo', pv: 42, pp: 4, guard: 10, move: '6m (4q)', atk: 'd10+d8 (RB+3 / 7 fixo)', traits: ['carapaca', 'investida_brutal', 'recusa_cair', 'presenca_aterradora'], tactic: 'Derruba a linha de frente e abre brechas em barricadas.' },
-  { name: 'Saqueador de Estrada', tier: 'menor', profile: 'oportunista', pv: 12, pp: 0, guard: 9, move: '6m (4q)', atk: 'Pistola d8+d6 (RB+2 / 4 fixo)', traits: ['atirador_disciplinado', 'saqueador_covarde'], tactic: 'Usa cobertura parcial e foge se perder metade do bando.' }
+  { name: 'Saqueador de Estrada', tier: 'menor', profile: 'oportunista', pv: 12, pp: 0, guard: 9, move: '6m (4q)', atk: 'Pistola d8+d6 (RB+2 / 4 fixo)', traits: ['atirador_disciplinado', 'saqueador_covarde'], tactic: 'Usa cobertura parcial e foge se perder metade do bando.' },
+  { name: 'Cão Feral', tier: 'menor', profile: 'oportunista', pv: 10, pp: 0, guard: 8, move: '9m (6q)', atk: 'd6+d6 (RB+1 / 3 fixo)', traits: ['veloz', 'matilha', 'faro_agucado'], tactic: 'Caça em grupo, cerca alvos feridos e evita confrontos frontais sozinho.' },
+  { name: 'Estalador / Predador Cego', tier: 'perigosa', profile: 'instintivo', pv: 22, pp: 1, guard: 8, move: '6m (4q)', atk: 'd8+d8 (RB+3 / 6 fixo)', traits: ['agarrao_mortal', 'imune_dor', 'mordida_infecciosa'], tactic: 'Ignora visão, persegue qualquer ruído e tenta agarrar imediatamente quem fizer barulho.' },
+  { name: 'Atirador de Facção', tier: 'perigosa', profile: 'calculista', pv: 18, pp: 2, guard: 10, move: '6m (4q)', atk: 'Carabina d8+d8 (RB+3 / 5 fixo)', traits: ['atirador_disciplinado', 'fogo_cobertura'], tactic: 'Mantém distância média atrás de cobertura parcial e suprime quem tentar flanquear.' },
+  { name: 'Líder Saqueador', tier: 'brutal', profile: 'calculista', pv: 34, pp: 2, guard: 10, move: '6m (4q)', atk: 'Espingarda/Facão d10+d8 (RB+3 / 7 fixo)', traits: ['lider_bando', 'atirador_disciplinado', 'recusa_cair'], tactic: 'Coordena saqueadores menores, foca em alvos expostos e só recua se perder todo o grupo.' }
 ];
+
+export const WEAPON_RANGES = [
+  { name: 'Corpo a Corpo', dist: 'Até 1,5m (1q)', desc: 'Combate adjacente. Armas com Alcance Estendido atingem até 3m (2q).' },
+  { name: 'Curto', dist: 'Até 9m (6q)', desc: 'Pistolas, revólveres, escopetas, arremessos e explosivos lançados.' },
+  { name: 'Médio', dist: 'Até 24m (16q)', desc: 'Arcos, bestas pesadas, carabinas e fuzis em troca de tiros tática.' },
+  { name: 'Longo', dist: 'Até 60m+ (40q+)', desc: 'Disparos de precisão em áreas abertas, telhados e rodovias.' }
+];
+
+export const WEAPON_PROPERTIES = [
+  { name: 'Barulhenta', desc: 'Ativa automaticamente a Regra de Barulho em áreas urbanas ou fechadas.' },
+  { name: 'Combustível', desc: 'Consome 1 Carga de Combustível por cena de uso intenso.' },
+  { name: 'Defeito', desc: 'Em Falha Crítica, a arma trava ou emperra e exige 1 ação para destravar.' },
+  { name: 'Ferramenta', desc: 'Auxilia tarefas de campo, reparo ou arrombamento com o bônus indicado.' },
+  { name: 'Improvisada', desc: 'Entra automaticamente em estado Quebrado ao rolar uma Falha Crítica.' },
+  { name: 'Incendiária', desc: 'Incendeia o alvo ou área, causando 1d6 de dano de fogo/rodada até apagar (1 ação).' },
+  { name: 'Leve', desc: 'Empunhada com 1 mão; cabe em Coldre ou Bainha Tática ocupando 0 slots.' },
+  { name: 'Mira Telescópica', desc: 'Ao usar Mirar (3 ações), concede +2 no acerto além do +1 passo em Médio/Longo.' },
+  { name: 'Munição Pesada', desc: 'Consome Munições Pesadas, controladas separadamente das Munições Leves.' },
+  { name: 'Pesada', desc: 'Exige 2 mãos; Bandoleira Tática reduz em -1 slot o peso na carga.' },
+  { name: 'Recupera Flechas', desc: 'Após o combate, recupera metade das flechas disparadas (arredondado para baixo).' },
+  { name: 'Semiautomática', desc: 'Permite múltiplos disparos no turno, seguindo a penalidade normal de ataques múltiplos.' },
+  { name: 'Silenciosa', desc: 'Não ativa a Regra de Barulho e preserva ocultação em Cenas de Furtividade.' }
+];
+
+export const VEHICLES_DATA = [
+  { id: 'moto', name: 'Motocicleta', maxPv: 12, pp: 0, passengers: '2', slots: 6, move: '18m (12q)', impact: '+2', skill: 'Condução', traits: 'Aberta (sem cobertura); +1 passo em Condução para cruzar bloqueios.' },
+  { id: 'carro', name: 'Carro de Passeio', maxPv: 24, pp: 1, passengers: '5', slots: 25, move: '15m (10q)', impact: '+4', skill: 'Condução', traits: 'Cobertura Parcial (+2 Guarda); consumo padrão (1 Carga/trecho).' },
+  { id: 'suv', name: 'Caminhonete / SUV', maxPv: 32, pp: 2, passengers: '5 (+3)', slots: 40, move: '15m (10q)', impact: '+5', skill: 'Condução', traits: 'Tração 4x4 (ignora lama e terreno difícil); 3 extras na caçamba exposta.' },
+  { id: 'van', name: 'Van / Ambulância', maxPv: 36, pp: 2, passengers: '8', slots: 60, move: '12m (8q)', impact: '+5', skill: 'Condução', traits: 'Espaço interno permite Primeiros Socorros em movimento sem penalidade.' },
+  { id: 'caminhao', name: 'Caminhão / Ônibus', maxPv: 55, pp: 4, passengers: '12+', slots: 100, move: '10,5m (7q)', impact: '+7', skill: 'Condução', traits: 'Pesado (-1 passo em curvas fechadas); rompe barricadas e Hordas Pequenas.' },
+  { id: 'barco', name: 'Barco / Lancha', maxPv: 22, pp: 1, passengers: '6', slots: 30, move: '15m (10q)', impact: '+3', skill: 'Náutica', traits: 'Opera em rios e costa (Destreza + Náutica); ignora bloqueios terrestres.' }
+];
+
