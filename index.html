@@ -721,102 +721,107 @@
 
     <!-- ==================== VIEW 3: PAINEL DO MESTRE ==================== -->
     <section id="page-4" class="hidden space-y-6">
-      <div class="library-desk-head pb-4 border-b border-[#ebd4ac]/20">
-        <div class="sec-tag">CONTROLE DE MESA</div>
-        <h2 class="font-display text-3xl sm:text-4xl uppercase ink">Painel do Mestre</h2>
+      <div class="library-desk-head pb-4 border-b border-[#ebd4ac]/20 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <div class="sec-tag">ESCUDO DO MESTRE</div>
+          <h2 class="font-display text-3xl sm:text-4xl uppercase ink">Painel do Mestre</h2>
+        </div>
+        <div class="w-full md:w-80 space-y-1">
+          <label for="apocalypse-style-select" class="block font-mono text-[10px] uppercase tracking-widest ink-mute">Estilo de Apocalipse da Mesa</label>
+          <select id="apocalypse-style-select" class="pd-input w-full px-3 py-1.5 text-xs"></select>
+          <p id="apocalypse-style-desc" class="text-[11px] ink-dim leading-snug"></p>
+        </div>
       </div>
+
+      <!-- LINHA 1: ROLADORES RÁPIDOS + GERADOR DE LUGARES & NPC -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-5 pd-panel p-5 space-y-3">
-          <div class="sec-tag">CAMPANHA NA NUVEM</div>
-          <div class="flex gap-2">
-            <input id="camp-create-name" type="text" class="pd-input flex-1 px-3 py-2 text-xs" placeholder="Nome da campanha" />
-            <button id="btn-create-campaign" class="pd-btn-primary text-xs px-3.5 py-2">Criar</button>
+        <div class="lg:col-span-5 pd-panel p-5 space-y-3.5 flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="sec-tag accent">CENTRAL DE ROLADORES</div>
+              <button id="btn-gm-clear-log" class="text-[10px] font-mono uppercase tracking-wider ink-mute hover:text-amber-300">Limpar log</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-roll-noise" class="pd-btn-danger py-2.5 px-2 text-xs">Barulho (1d6)</button>
+              <button id="btn-roll-road-event" class="pd-btn-primary py-2.5 px-2 text-xs">Estrada (1d12)</button>
+              <button id="btn-roll-weather" class="pd-btn py-2.5 px-2 text-xs">Clima (1d8)</button>
+              <button id="btn-roll-danger" class="pd-btn py-2.5 px-2 text-xs">Sinal Perigo (1d10)</button>
+            </div>
+            <div id="gm-roller-output" class="pd-well p-3.5 text-xs ink leading-relaxed min-h-[76px] flex items-center">
+              Clique em um dos roladores acima para gerar o resultado na hora.
+            </div>
           </div>
-          <div class="flex gap-2">
-            <input id="camp-join-code" type="text" class="pd-input flex-1 px-3 py-2 text-xs font-mono uppercase" placeholder="Código (ex: PD4F8A)" />
-            <button id="btn-join-campaign" class="pd-btn text-xs px-3.5 py-2">Entrar</button>
+          <div class="space-y-1.5 pt-1 border-t hairline">
+            <div class="font-mono text-[10px] uppercase tracking-widest ink-mute">Últimas rolagens da cena</div>
+            <div id="gm-roller-log" class="space-y-1 text-[11px] ink-dim max-h-32 overflow-y-auto scroll-thin">
+              <div class="italic ink-mute">Nenhuma rolagem registrada ainda.</div>
+            </div>
           </div>
-          <div id="active-campaign-box" class="pd-well p-3 text-xs ink-dim">Nenhuma campanha conectada.</div>
+        </div>
+
+        <div class="lg:col-span-7 pd-panel p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="sec-tag">GERADOR DE LUGARES &amp; SOBREVIVENTE</div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-gen-location" class="pd-btn-primary text-xs px-3.5 py-2">Gerar Local</button>
+              <button id="btn-gen-npc" class="pd-btn text-xs px-3 py-2">Gerar NPC Rápido</button>
+            </div>
+          </div>
+          <div id="gm-location-output" class="pd-well p-4 text-xs ink space-y-2 leading-relaxed">
+            <div class="ink-mute italic">Clique em <strong>Gerar Local</strong> para sortear tipo de local, estado ambiental, complicação e gancho narrativo — ou em <strong>Gerar NPC Rápido</strong> para improvisar um sobrevivente na hora.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LINHA 2: COMPÊNDIO DE REGRAS RÁPIDAS -->
+      <div class="pd-panel p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="sec-tag">CONSULTA EM MESA</div>
+            <h3 class="font-display text-xl uppercase ink">Compêndio de Regras Rápidas</h3>
+          </div>
+          <div id="gm-compendium-tabs" class="flex flex-wrap gap-1.5">
+            <button data-gm-tab="tests" class="gm-comp-tab pd-btn-primary text-[11px] px-3 py-1.5">Testes &amp; DTs</button>
+            <button data-gm-tab="combat" class="gm-comp-tab pd-btn text-[11px] px-3 py-1.5">Combate &amp; Dano</button>
+            <button data-gm-tab="survival" class="gm-comp-tab pd-btn text-[11px] px-3 py-1.5">Sobrevivência &amp; Trancas</button>
+            <button data-gm-tab="weapons" class="gm-comp-tab pd-btn text-[11px] px-3 py-1.5">Alcances &amp; Armas</button>
+            <button data-gm-tab="vehicles" class="gm-comp-tab pd-btn text-[11px] px-3 py-1.5">Veículos &amp; Piloto</button>
+          </div>
+        </div>
+        <div id="gm-compendium-body" class="pd-well p-4 text-xs ink leading-relaxed"></div>
+      </div>
+
+      <!-- LINHA 3: BESTIÁRIO & RELAÇÕES -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 pd-panel p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="sec-tag accent">AMEAÇAS &amp; BESTIÁRIO (PV / PP)</div>
+            <div class="flex flex-wrap gap-2">
+              <select id="bestiary-preset-select" class="pd-input px-3 py-2 text-xs"></select>
+              <button id="btn-spawn-preset" class="pd-btn-primary text-xs px-3.5 py-2">+ Invocar</button>
+            </div>
+          </div>
+          <div class="pd-well p-3.5 space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input id="threat-custom-name" type="text" class="pd-input px-3 py-2 text-xs" placeholder="Nome da ameaça" />
+              <select id="threat-chassis-select" class="pd-input px-3 py-2 text-xs"></select>
+              <select id="threat-profile-select" class="pd-input px-3 py-2 text-xs"></select>
+              <button id="btn-spawn-custom-threat" class="pd-btn text-xs px-3 py-2">+ Criar</button>
+            </div>
+            <div id="threat-traits-picker" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto scroll-thin pt-1"></div>
+          </div>
+          <div id="active-threats-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
         </div>
 
         <div class="lg:col-span-4 pd-panel p-5 space-y-3">
-          <div class="sec-tag">ESTILO DE APOCALIPSE</div>
-          <select id="apocalypse-style-select" class="pd-input w-full px-3 py-2 text-xs"></select>
-          <p id="apocalypse-style-desc" class="pd-well p-3 text-xs ink leading-relaxed"></p>
+          <div class="sec-tag">RELAÇÕES (NPCS / FACÇÕES)</div>
+          <div class="flex gap-2">
+            <input id="npc-name-input" type="text" class="pd-input flex-1 px-3 py-2 text-xs" placeholder="Nome do NPC ou Facção" />
+            <select id="npc-stage-input" class="pd-input px-2 py-2 text-xs"></select>
+            <button id="btn-add-npc" class="pd-btn text-xs px-3 py-2">+</button>
+          </div>
+          <div id="npc-relations-list" class="space-y-2 max-h-96 overflow-y-auto scroll-thin"></div>
         </div>
-
-        <div class="lg:col-span-3 pd-panel p-5 space-y-3 flex flex-col justify-between">
-          <div>
-            <div class="sec-tag accent">BARULHO (1d6)</div>
-            <p class="text-xs ink-dim mt-1">1–2 Atrai 1d4 ameaças (1d4 rod.) · 3–6 Sem resposta</p>
-          </div>
-          <button id="btn-roll-noise" class="pd-btn-danger w-full py-2.5 text-xs">Rolar Barulho (1d6)</button>
-          <div id="noise-roll-result" class="pd-well p-2.5 text-center font-mono text-xs font-bold ink">—</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-7 pd-panel p-5 space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="sec-tag">ASSENTAMENTO</div>
-            <button id="btn-roll-settlement-event" class="pd-btn text-xs px-3 py-1.5">Evento (1d10)</button>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input id="settle-name" type="text" class="pd-input px-3 py-2 text-xs" placeholder="Nome do assentamento" />
-            <select id="settle-size" class="pd-input px-3 py-2 text-xs"></select>
-            <select id="settle-location" class="pd-input px-3 py-2 text-xs"></select>
-          </div>
-          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
-            <div class="pd-well p-2"><div class="sec-tag">Pop</div><input id="settle-pop" type="number" class="pd-input w-full mt-1 px-1 py-1 text-xs text-center font-mono" value="8" /></div>
-            <div class="pd-well p-2"><div class="sec-tag">Seg</div><input id="settle-sec" type="number" class="pd-input w-full mt-1 px-1 py-1 text-xs text-center font-mono" value="3" /></div>
-            <div class="pd-well p-2"><div class="sec-tag">Mor</div><input id="settle-moral" type="number" class="pd-input w-full mt-1 px-1 py-1 text-xs text-center font-mono" value="3" /></div>
-            <div class="pd-well p-2"><div class="sec-tag">Sup</div><input id="settle-sup" type="number" class="pd-input w-full mt-1 px-1 py-1 text-xs text-center font-mono" value="6" /></div>
-            <div class="pd-well p-2"><div class="sec-tag">Mat</div><input id="settle-mat" type="number" class="pd-input w-full mt-1 px-1 py-1 text-xs text-center font-mono" value="4" /></div>
-            <div class="pd-well p-2"><div class="sec-tag">Comb</div><input id="settle-fuel" type="number" class="pd-input w-full mt-1 px-1 py-1 text-xs text-center font-mono" value="2" /></div>
-          </div>
-          <div id="settle-improvements-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-          <div id="settlement-event-output" class="hidden pd-well p-3 text-xs font-medium ochre"></div>
-        </div>
-
-        <div class="lg:col-span-5 space-y-5">
-          <div class="pd-panel p-5 space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="sec-tag">ESTRADA (1d12)</div>
-              <button id="btn-roll-road-event" class="pd-btn-primary text-xs px-3 py-1.5">Evento 1d12</button>
-            </div>
-            <div id="road-event-output" class="pd-well p-3 text-xs ink">Clique para rolar na tabela 1d12.</div>
-          </div>
-
-          <div class="pd-panel p-5 space-y-3">
-            <div class="sec-tag">RELAÇÕES (NPCS / FACÇÕES)</div>
-            <div class="flex gap-2">
-              <input id="npc-name-input" type="text" class="pd-input flex-1 px-3 py-2 text-xs" placeholder="Nome do NPC ou Facção" />
-              <select id="npc-stage-input" class="pd-input px-2 py-2 text-xs"></select>
-              <button id="btn-add-npc" class="pd-btn text-xs px-3 py-2">+</button>
-            </div>
-            <div id="npc-relations-list" class="space-y-2 max-h-56 overflow-y-auto scroll-thin"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="pd-panel p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="sec-tag accent">AMEAÇAS &amp; BESTIÁRIO (PV / PP)</div>
-          <div class="flex flex-wrap gap-2">
-            <select id="bestiary-preset-select" class="pd-input px-3 py-2 text-xs"></select>
-            <button id="btn-spawn-preset" class="pd-btn-primary text-xs px-3.5 py-2">+ Invocar</button>
-          </div>
-        </div>
-        <div class="pd-well p-3.5 space-y-2.5">
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-            <input id="threat-custom-name" type="text" class="pd-input px-3 py-2 text-xs" placeholder="Nome da ameaça" />
-            <select id="threat-chassis-select" class="pd-input px-3 py-2 text-xs"></select>
-            <select id="threat-profile-select" class="pd-input px-3 py-2 text-xs"></select>
-            <button id="btn-spawn-custom-threat" class="pd-btn text-xs px-3 py-2">+ Criar</button>
-          </div>
-          <div id="threat-traits-picker" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto scroll-thin pt-1"></div>
-        </div>
-        <div id="active-threats-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
       </div>
     </section>
 
