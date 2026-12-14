@@ -119,6 +119,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="btn-lib-settlement" class="pd-btn px-3.5 py-2 text-xs">Assentamento</button>
+            <button id="btn-open-pregen" class="pd-btn px-3.5 py-2 text-xs">Pré-gerados</button>
             <button id="lib-btn-export-all" class="pd-btn px-3.5 py-2 text-xs">Backup</button>
             <button id="btn-open-creator" class="pd-btn-primary px-4 py-2 text-xs sm:text-sm">+ Novo Sobrevivente</button>
           </div>
@@ -273,12 +274,16 @@
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-5 border-t hairline">
             <!-- CONDIÇÃO -->
             <div class="space-y-3">
-              <div class="flex items-baseline justify-between">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="font-display text-2xl font-bold uppercase ink flex items-baseline gap-2.5">
                   <span>Condição</span>
                   <span id="cond-label" class="font-mono text-sm font-bold accent">0 / 10</span>
                 </h2>
-                <span class="font-mono text-[10px] ink-mute">10 = MORRENDO</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="font-mono text-[10px] ink-mute"><span id="cond-dying-mark">10</span> = MORRENDO</span>
+                  <button id="btn-cond-max-dec" class="pd-btn px-1.5 py-0.5 text-[10px] font-mono leading-none" title="Reduzir máximo de Condição">−Máx</button>
+                  <button id="btn-cond-max-inc" class="pd-btn px-1.5 py-0.5 text-[10px] font-mono leading-none" title="Aumentar máximo de Condição">+Máx</button>
+                </div>
               </div>
               <div id="condition-pips" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5"></div>
               <div id="dying-banner" class="hidden rounded p-3 space-y-2 border border-red-500/40 bg-red-500/10">
@@ -308,7 +313,11 @@
                   </h2>
                   <p class="font-mono text-[10px] ink-mute mt-1">CRISE <span id="panic-crisis-mark">4</span> · COLAPSO <span id="panic-collapse-mark">8</span></p>
                 </div>
-                <button id="btn-roll-resilience" class="pd-btn text-xs px-3 py-1 ochre">Resiliência</button>
+                <div class="flex items-center gap-1.5">
+                  <button id="btn-panic-max-dec" class="pd-btn px-1.5 py-1 text-[10px] font-mono leading-none" title="Reduzir máximo de Pânico">−Máx</button>
+                  <button id="btn-panic-max-inc" class="pd-btn px-1.5 py-1 text-[10px] font-mono leading-none" title="Aumentar máximo de Pânico">+Máx</button>
+                  <button id="btn-roll-resilience" class="pd-btn text-xs px-3 py-1 ochre">Resiliência</button>
+                </div>
               </div>
               <div id="panic-pips" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5"></div>
               <div id="panic-alert-box" class="hidden p-2.5 rounded text-xs font-medium"></div>
@@ -482,9 +491,13 @@
             </div>
             <div id="conditions-checklist" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
             <div class="pt-3 border-t hairline space-y-2">
-              <div class="flex items-center justify-between">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="sec-tag">FERIMENTOS SEVEROS</span>
-                <button id="btn-roll-severe-injury" class="pd-btn-danger text-xs px-3 py-1">Rolar (1d6)</button>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <select id="severe-injury-manual-select" class="pd-input px-2 py-1 text-[11px] max-w-[180px]"></select>
+                  <button id="btn-add-manual-injury" class="pd-btn text-xs px-2.5 py-1">+ Escolher</button>
+                  <button id="btn-roll-severe-injury" class="pd-btn-danger text-xs px-3 py-1">Rolar (1d6)</button>
+                </div>
               </div>
               <div id="severe-injuries-list" class="space-y-1.5 text-xs"></div>
             </div>
@@ -816,6 +829,10 @@
         <div class="lg:col-span-4 pd-panel p-5 space-y-3">
           <div class="sec-tag">RELAÇÕES (NPCS / FACÇÕES)</div>
           <div class="flex gap-2">
+            <select id="faction-preset-select" class="pd-input flex-1 px-2 py-1.5 text-[11px]"></select>
+            <button id="btn-import-faction" class="pd-btn-primary text-[11px] px-2.5 py-1.5">+ Facção</button>
+          </div>
+          <div class="flex gap-2">
             <input id="npc-name-input" type="text" class="pd-input flex-1 px-3 py-2 text-xs" placeholder="Nome do NPC ou Facção" />
             <select id="npc-stage-input" class="pd-input px-2 py-2 text-xs"></select>
             <button id="btn-add-npc" class="pd-btn text-xs px-3 py-2">+</button>
@@ -960,5 +977,18 @@
   </div>
 
   <script type="module" src="./app.js"></script>
+
+  <div id="modal-pregen" class="fixed inset-0 z-50 hidden pd-modal-backdrop flex items-center justify-center p-4">
+    <div class="pd-panel max-w-3xl w-full p-5 sm:p-6 space-y-4 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b hairline">
+        <div>
+          <div class="sec-tag">PRONTOS PARA JOGAR</div>
+          <h3 class="font-display text-2xl uppercase ink">Sobreviventes Pré-Gerados</h3>
+        </div>
+        <button id="btn-close-pregen" class="pd-btn text-xs px-3 py-1.5">Fechar</button>
+      </div>
+      <div id="pregen-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 overflow-y-auto scroll-thin pr-1"></div>
+    </div>
+  </div>
 </body>
 </html>
