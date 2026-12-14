@@ -32,7 +32,9 @@ import {
   GM_WEATHER_EVENTS,
   GM_DANGER_SIGNS,
   GM_LOCATIONS,
-  GM_QUICK_NPCS
+  GM_QUICK_NPCS,
+  FACTIONS_PRESETS,
+  PREGEN_SURVIVORS
 } from './data.js';
 import { initFirebaseAuth } from './firebase.js';
 
@@ -243,11 +245,15 @@ function getTraitSkillStepBonus(char, skillId) {
 }
 
 function getMaxCondition(char) {
-  return hasTrait(char, 'corpo_debilitado') ? 8 : 10;
+  const base = hasTrait(char, 'corpo_debilitado') ? 8 : 10;
+  const mod = Number(char.conditionMaxMod || 0);
+  return Math.max(1, Math.min(12, base + mod));
 }
 
 function getMaxPanic(char) {
-  return hasTrait(char, 'mente_atormentada') ? 6 : 8;
+  const base = hasTrait(char, 'mente_atormentada') ? 6 : 8;
+  const mod = Number(char.panicMaxMod || 0);
+  return Math.max(1, Math.min(10, base + mod));
 }
 
 function getThresholds(char) {
@@ -286,6 +292,8 @@ function getThresholds(char) {
 
 function getGuard(char) {
   let guard = 7;
+  if (hasTrait(char, 'reflexos_felinos')) guard += 1;
+  if (hasTrait(char, 'alvo_facil')) guard -= 1;
   (char.inventory || []).forEach((item) => {
     if (item.equipped && item.category === 'Proteção') {
       guard += Number(item.guardBonus || 0);
@@ -313,6 +321,7 @@ function getMovement(char) {
 
 function getSlotStats(char) {
   let maxSlots = 20;
+  if (char.archetype === 'sobrevivencialista') maxSlots += 2;
   if (hasTrait(char, 'mochileiro_nato')) maxSlots += 4;
   if (hasTrait(char, 'desorganizado')) maxSlots -= 2;
 
@@ -548,6 +557,8 @@ function renderPage1() {
   const maxCond = getMaxCondition(char);
   char.condition = Math.max(0, Math.min(maxCond, char.condition || 0));
   document.getElementById('cond-label').textContent = `${char.condition} / ${maxCond}`;
+  const dyingMarkEl = document.getElementById('cond-dying-mark');
+  if (dyingMarkEl) dyingMarkEl.textContent = maxCond;
 
   const condContainer = document.getElementById('condition-pips');
   condContainer.innerHTML = Array.from({ length: maxCond }, (_, i) => {
@@ -1106,6 +1117,14 @@ function renderGmCompendium(tab = activeGmCompTab) {
             <li><strong class="ink">0 PV / Queda:</strong> personagem entra em estado crítico e rola na tabela de Ferimentos Graves.</li>
           </ul>
         </div>
+        <div class="pd-card rounded p-3 space-y-1.5 md:col-span-3">
+          <div class="font-mono text-[10px] uppercase tracking-widest ochre">Regras de Hordas (Grupos de 8–30+ Infectados)</div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px] ink-dim">
+            <div><strong class="ink">Unidade Única:</strong> Horda age como 1 ameaça com PV coletivo (Pequena 40 PV · Média 75 PV · Grande 110+ PV). Não sofre dano crítico extra de alvo único.</div>
+            <div><strong class="ink">Área &amp; Veículos:</strong> Fogo, explosivos e atropelamentos causam <strong>dano dobrado</strong> contra Hordas e rompem cercos temporariamente.</div>
+            <div><strong class="ink">Cerco &amp; Dispersão:</strong> Quem começa o turno cercado precisa vencer <em>Atletismo</em> ou <em>Acrobacia</em> (DT 10) para escapar; abaixo de 25% PV a Horda se dispersa em Menores isolados.</div>
+          </div>
+        </div>
         <div class="pd-card rounded p-3 space-y-1.5">
           <div class="font-mono text-[10px] uppercase tracking-widest ochre">Ferimentos Graves (1d6)</div>
           <div class="space-y-1 text-[11px] ink-dim">
@@ -1573,6 +1592,20 @@ function populateStaticSelects() {
   document.getElementById('bestiary-preset-select').innerHTML = BESTIARY_PRESETS.map(
     (b, idx) => `<option value="${idx}">${escapeHtml(b.name)} (${b.pv} PV)</option>`
   ).join('');
+
+  const sevSel = document.getElementById('severe-injury-manual-select');
+  if (sevSel) {
+    sevSel.innerHTML = SEVERE_INJURIES_TABLE.map(
+      (inj) => `<option value="${inj.roll}">${inj.roll}. ${escapeHtml(inj.name)}</option>`
+    ).join('');
+  }
+
+  const facSel = document.getElementById('faction-preset-select');
+  if (facSel) {
+    facSel.innerHTML = FACTIONS_PRESETS.map(
+      (f, idx) => `<option value="${idx}">${escapeHtml(f.name)}</option>`
+    ).join('');
+  }
 
   document.getElementById('threat-chassis-select').innerHTML = Object.entries(THREAT_CHASSIS)
     .map(([k, v]) => `<option value="${k}">${escapeHtml(v.name)} (${v.pv} PV, até ${v.maxTraits} traços)</option>`)
@@ -2267,6 +2300,117 @@ function bindEvents() {
     }
     saveToStorage();
     renderPage2();
+  });
+
+  // Ajuste manual de quadrados máximos de Condição e Pânico
+  const adjustMaxTrack = (field, delta, label) => {
+    const char = getActiveSurvivor();
+    if (!char) return;
+    char[field] = Number(char[field] || 0) + delta;
+    const maxCond = getMaxCondition(char);
+    const maxPanic = getMaxPanic(char);
+    if ((char.condition || 0) > maxCond) char.condition = maxCond;
+    if ((char.panic || 0) > maxPanic) char.panic = maxPanic;
+    saveToStorage();
+    renderPage1();
+    renderSidebar();
+    showToast(`Máximo de ${label} ajustado (${field === 'conditionMaxMod' ? maxCond : maxPanic} quadrados).`);
+  };
+  document.getElementById('btn-cond-max-dec')?.addEventListener('click', () => adjustMaxTrack('conditionMaxMod', -1, 'Condição'));
+  document.getElementById('btn-cond-max-inc')?.addEventListener('click', () => adjustMaxTrack('conditionMaxMod', 1, 'Condição'));
+  document.getElementById('btn-panic-max-dec')?.addEventListener('click', () => adjustMaxTrack('panicMaxMod', -1, 'Pânico'));
+  document.getElementById('btn-panic-max-inc')?.addEventListener('click', () => adjustMaxTrack('panicMaxMod', 1, 'Pânico'));
+
+  // Escolher Ferimento Severo manualmente
+  document.getElementById('btn-add-manual-injury')?.addEventListener('click', () => {
+    const char = getActiveSurvivor();
+    if (!char) return;
+    const rollVal = Number(document.getElementById('severe-injury-manual-select')?.value || 1);
+    const inj = SEVERE_INJURIES_TABLE.find((x) => x.roll === rollVal);
+    if (!inj) return;
+    char.severeInjuries = char.severeInjuries || [];
+    char.severeInjuries.push({ ...inj });
+    saveToStorage();
+    renderPage2();
+    showToast(`Ferimento Severo adicionado: ${inj.name}`, 'warn');
+  });
+
+  // Importar Facção pronta nas Relações
+  document.getElementById('btn-import-faction')?.addEventListener('click', () => {
+    const idx = Number(document.getElementById('faction-preset-select')?.value || 0);
+    const f = FACTIONS_PRESETS[idx];
+    if (!f) return;
+    masterState.npcs = masterState.npcs || [];
+    masterState.npcs.push({ name: `${f.name} — ${f.motto}`, stage: f.stage });
+    saveToStorage();
+    renderPage4();
+    showToast(`Facção "${f.name}" adicionada às Relações!`);
+  });
+
+  // Modal de Sobreviventes Pré-Gerados
+  const openPregenModal = () => {
+    const list = document.getElementById('pregen-list');
+    if (list) {
+      list.innerHTML = PREGEN_SURVIVORS.map((p, idx) => {
+        const archName = ARQUETIPOS[p.archetype]?.name || p.archetype;
+        return `
+          <div class="pd-card rounded p-3.5 space-y-2 flex flex-col justify-between">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <strong class="font-display text-lg uppercase ink">${escapeHtml(p.name)}</strong>
+                <span class="font-mono text-[10px] uppercase px-2 py-0.5 badge-neutral ochre">${escapeHtml(archName)}</span>
+              </div>
+              <p class="text-xs ink-dim">${escapeHtml(p.concept)}</p>
+              <div class="font-mono text-[10px] ink-mute">FIS ${p.attributes.fisico} · DES ${p.attributes.destreza} · ACU ${p.attributes.acuidade} · INT ${p.attributes.intelecto} · ESP ${p.attributes.espirito}</div>
+            </div>
+            <button class="pd-btn-primary text-xs py-1.5 w-full btn-import-pregen" data-idx="${idx}">+ Importar para Biblioteca</button>
+          </div>`;
+      }).join('');
+    }
+    document.getElementById('modal-pregen')?.classList.remove('hidden');
+  };
+  document.getElementById('btn-open-pregen')?.addEventListener('click', openPregenModal);
+  document.getElementById('btn-close-pregen')?.addEventListener('click', () => {
+    document.getElementById('modal-pregen')?.classList.add('hidden');
+  });
+  document.getElementById('pregen-list')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.btn-import-pregen');
+    if (!btn) return;
+    const p = PREGEN_SURVIVORS[Number(btn.dataset.idx)];
+    if (!p) return;
+    const baseChar = createEmptySurvivor();
+    baseChar.name = p.name;
+    baseChar.archetype = p.archetype;
+    baseChar.attributes = { ...p.attributes };
+    baseChar.skills = { ...baseChar.skills, ...p.skills };
+    baseChar.traits = [...p.traits];
+    baseChar.notes = `${p.concept}\n\n${p.notes}`;
+    baseChar.inventory = [];
+    (p.items || []).forEach((cid) => {
+      const cat = CATALOG_ITEMS.find((x) => x.id === cid || x.name.toLowerCase().includes(cid.replace(/_/g, ' ')));
+      if (cat) {
+        baseChar.inventory.push({
+          uid: 'it_' + Math.random().toString(36).slice(2, 9),
+          catalogId: cat.id,
+          name: cat.name,
+          category: cat.category,
+          slots: cat.slots ?? 1,
+          qty: 1,
+          equipped: cat.category === 'Arma Branca' || cat.category === 'Arma à Distância' || cat.category === 'Proteção',
+          dmgBonus: cat.dmgBonus,
+          guardBonus: cat.guardBonus,
+          thresholdBonus: cat.thresholdBonus,
+          prop: cat.prop || '',
+          desc: cat.desc || ''
+        });
+      }
+    });
+    library.unshift(baseChar);
+    activeSurvivorId = baseChar.id;
+    saveToStorage();
+    document.getElementById('modal-pregen')?.classList.add('hidden');
+    openSurvivorSheet(baseChar.id);
+    showToast(`${p.name} importado e pronto para jogar!`);
   });
 
   document.getElementById('btn-roll-severe-injury')?.addEventListener('click', () => {
