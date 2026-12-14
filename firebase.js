@@ -40,8 +40,10 @@ const SYSTEM_TAG = "projeto_declinio";
 
 const pendingSaves = new Map();
 const pendingCampaignSaves = new Map();
+const pendingSettlementSaves = new Map();
 let activeUnsubscribe = null;
 let activeCampaignUnsubscribe = null;
+let activeSettlementUnsubscribe = null;
 
 getRedirectResult(auth).catch((err) => {
   console.error("Redirect auth error:", err);
@@ -338,6 +340,96 @@ export function initFirebaseAuth({ onUserChange, onStatusChange, onCloudSnapshot
     }
   }
 
+
+  // ================= ASSENTAMENTO COMPARTILHADO POR CÓDIGO =================
+  function settlementDocId(code) {
+    const clean = String(code || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    if (!clean) return "";
+    return clean.startsWith("BASE_") ? clean : `BASE_${clean}`;
+  }
+
+  async function saveSettlementImmediate(settlementObj) {
+    if (!settlementObj || !settlementObj.code) return false;
+    try {
+      setStatus("↻ Salvando assentamento...");
+      const docId = settlementDocId(settlementObj.code);
+      const ref = doc(db, "campaigns", docId);
+      const payload = {
+        ...JSON.parse(JSON.stringify(settlementObj)),
+        docType: "settlement",
+        systemVersion: SYSTEM_TAG,
+        updatedAt: Date.now()
+      };
+      await setDoc(ref, payload);
+      setStatus("☁ Assentamento sincronizado");
+      return true;
+    } catch (err) {
+      console.error("Settlement save error:", err);
+      setStatus("⚠ Erro ao salvar assentamento");
+      return false;
+    }
+  }
+
+  function scheduleSettlementSave(settlementObj, delayMs = 450) {
+    if (!settlementObj || !settlementObj.code) return;
+    const docId = settlementDocId(settlementObj.code);
+    const copy = {
+      ...JSON.parse(JSON.stringify(settlementObj)),
+      docType: "settlement",
+      systemVersion: SYSTEM_TAG,
+      updatedAt: Date.now()
+    };
+    if (pendingSettlementSaves.has(docId)) {
+      clearTimeout(pendingSettlementSaves.get(docId));
+    }
+    setStatus("⋯ Salvando assentamento...");
+    const timer = setTimeout(() => {
+      pendingSettlementSaves.delete(docId);
+      saveSettlementImmediate(copy);
+    }, delayMs);
+    pendingSettlementSaves.set(docId, timer);
+  }
+
+  async function getSettlementByCode(code) {
+    if (!code) return null;
+    try {
+      const docId = settlementDocId(code);
+      const snap = await getDoc(doc(db, "campaigns", docId));
+      if (!snap.exists()) return null;
+      return snap.data();
+    } catch (err) {
+      console.error("Get settlement error:", err);
+      throw err;
+    }
+  }
+
+  function subscribeSettlement(code, onUpdate, onError) {
+    unsubscribeSettlement();
+    if (!code) return;
+    const docId = settlementDocId(code);
+    activeSettlementUnsubscribe = onSnapshot(
+      doc(db, "campaigns", docId),
+      (snap) => {
+        if (snap.exists()) {
+          if (typeof onUpdate === "function") onUpdate(snap.data(), snap.metadata.hasPendingWrites);
+        } else if (typeof onUpdate === "function") {
+          onUpdate(null, false);
+        }
+      },
+      (err) => {
+        console.error("Settlement realtime listener error:", err);
+        if (typeof onError === "function") onError(err);
+      }
+    );
+  }
+
+  function unsubscribeSettlement() {
+    if (typeof activeSettlementUnsubscribe === "function") {
+      activeSettlementUnsubscribe();
+      activeSettlementUnsubscribe = null;
+    }
+  }
+
   const cloudAPI = {
     login: async () => {
       try {
@@ -355,6 +447,7 @@ export function initFirebaseAuth({ onUserChange, onStatusChange, onCloudSnapshot
       try {
         stopRealtimeSync();
         unsubscribeCampaign();
+        unsubscribeSettlement();
         await signOut(auth);
         notify("Você saiu da conta Google. Modo local ativo.");
       } catch (err) {
@@ -375,7 +468,12 @@ export function initFirebaseAuth({ onUserChange, onStatusChange, onCloudSnapshot
     unregisterUserCampaign,
     listUserCampaigns,
     subscribeCampaign,
-    unsubscribeCampaign
+    unsubscribeCampaign,
+    saveSettlement: scheduleSettlementSave,
+    saveSettlementImmediate,
+    getSettlementByCode,
+    subscribeSettlement,
+    unsubscribeSettlement
   };
 
   onAuthStateChanged(auth, async (user) => {
