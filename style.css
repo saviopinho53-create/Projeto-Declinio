@@ -628,7 +628,7 @@ select.pd-input option { background: #ead3aa; color: #1a120c; }
 .scroll-thin::-webkit-scrollbar-track { background: transparent; }
 .scroll-thin::-webkit-scrollbar-thumb { background: rgba(26, 18, 12, 0.28); border-radius: 2px; }
 
-@media (max-width: 899px) { body { padding-bottom: 4.75rem; } }
+@media (max-width: 1023px) { body { padding-bottom: 5.25rem; } }
 
 
 /* Manchas de sangue seco embebidas no papel */
