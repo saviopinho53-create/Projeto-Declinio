@@ -28,7 +28,11 @@ import {
   BESTIARY_PRESETS,
   WEAPON_RANGES,
   WEAPON_PROPERTIES,
-  VEHICLES_DATA
+  VEHICLES_DATA,
+  GM_WEATHER_EVENTS,
+  GM_DANGER_SIGNS,
+  GM_LOCATIONS,
+  GM_QUICK_NPCS
 } from './data.js';
 import { initFirebaseAuth } from './firebase.js';
 
@@ -1020,59 +1024,169 @@ function renderInventory() {
 // =============================================================================
 // RENDERIZAÇÃO — CAMPANHA & MESTRE (PAGE 4)
 // =============================================================================
-function renderPage4() {
-  // Campanha
-  const campBox = document.getElementById('active-campaign-box');
-  if (activeCampaignCode) {
-    campBox.innerHTML = `
-      <div class="flex items-center justify-between">
-        <div>
-          <div class="font-semibold pine">Campanha Ativa: ${escapeHtml(activeCampaignData?.name || activeCampaignCode)}</div>
-          <div class="font-mono text-[11px] ink-dim">Código: <strong class="ink">${activeCampaignCode}</strong></div>
-        </div>
-        <button id="btn-leave-campaign" class="pd-btn px-2.5 py-1 rounded text-[11px]">Desconectar</button>
-      </div>`;
-    document.getElementById('btn-leave-campaign')?.addEventListener('click', () => {
-      if (cloudAPI) cloudAPI.unsubscribeCampaign();
-      activeCampaignCode = null;
-      activeCampaignData = null;
-      renderPage4();
-      showToast('Campanha desconectada.');
-    });
-  } else {
-    campBox.textContent = 'Nenhuma campanha conectada (usando estado local da mesa).';
+let activeGmCompTab = 'tests';
+let gmRollerHistory = [];
+let lastGeneratedNpc = null;
+
+function pushGmRollLog(tag, text) {
+  const out = document.getElementById('gm-roller-output');
+  if (out) {
+    out.innerHTML = `<div><span class="font-mono text-[10px] uppercase tracking-wider ochre mr-1.5">[${escapeHtml(tag)}]</span><span>${text}</span></div>`;
   }
+  gmRollerHistory.unshift({ tag, text });
+  if (gmRollerHistory.length > 6) gmRollerHistory.pop();
+  const log = document.getElementById('gm-roller-log');
+  if (log) {
+    log.innerHTML = gmRollerHistory
+      .map((item) => `<div class="pd-card rounded px-2 py-1"><span class="font-mono text-[10px] ochre mr-1">[${escapeHtml(item.tag)}]</span>${item.text}</div>`)
+      .join('');
+  }
+}
+
+function pickRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function renderGmCompendium(tab = activeGmCompTab) {
+  activeGmCompTab = tab;
+  document.querySelectorAll('.gm-comp-tab').forEach((btn) => {
+    const isAct = btn.dataset.gmTab === tab;
+    btn.classList.toggle('pd-btn-primary', isAct);
+    btn.classList.toggle('pd-btn', !isAct);
+  });
+  const body = document.getElementById('gm-compendium-body');
+  if (!body) return;
+
+  if (tab === 'tests') {
+    body.innerHTML = `
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div class="pd-card rounded p-3 space-y-1.5">
+          <div class="font-mono text-[10px] uppercase tracking-widest ochre">Regra Central</div>
+          <p>Role <strong>Atributo + Perícia</strong> (2 dados, de <span class="font-mono">d4</span> a <span class="font-mono">d12</span>) e some os resultados contra a <strong>DT</strong>.</p>
+          <p class="ink-dim"><strong>±1 Passo:</strong> sobe ou desce 1 degrau na escada (<span class="font-mono">d4 ↔ d6 ↔ d8 ↔ d10 ↔ d12</span>) em um dos dados.</p>
+          <p class="ink-dim"><strong>Ajuda:</strong> aliado treinado concede +1 passo ou rola separado conforme a cena.</p>
+        </div>
+        <div class="pd-card rounded p-3 space-y-1.5">
+          <div class="font-mono text-[10px] uppercase tracking-widest ochre">Tabela de Dificuldades (DT)</div>
+          <div class="space-y-1 font-mono text-[11px]">
+            <div class="flex justify-between"><span>Rotineiro / Simples</span><strong class="ink">DT 6</strong></div>
+            <div class="flex justify-between"><span>Padrão / Sob Pressão</span><strong class="ink">DT 8</strong></div>
+            <div class="flex justify-between"><span>Difícil / Arriscado</span><strong class="ink">DT 10</strong></div>
+            <div class="flex justify-between"><span>Extremo / Desesperador</span><strong class="ink">DT 13</strong></div>
+            <div class="flex justify-between"><span>Heroico / Quase Impossível</span><strong class="ink">DT 16</strong></div>
+          </div>
+        </div>
+        <div class="pd-card rounded p-3 space-y-1.5">
+          <div class="font-mono text-[10px] uppercase tracking-widest ochre">Graus de Sucesso</div>
+          <ul class="space-y-1 text-[11px] ink-dim">
+            <li><strong class="text-rose-400">Falha Crítica (1 + 1):</strong> consequência grave, arma trava/quebra ou atrai ameaças.</li>
+            <li><strong class="ink">Falha (&lt; DT):</strong> não consegue ou paga um custo alto.</li>
+            <li><strong class="pine">Sucesso (≥ DT):</strong> atinge o objetivo.</li>
+            <li><strong class="text-amber-300">Sucesso Crítico (máx + máx ou +5 acima da DT):</strong> efeito ampliado; no combate usa <strong>RA</strong> no dano.</li>
+          </ul>
+        </div>
+      </div>`;
+  } else if (tab === 'combat') {
+    body.innerHTML = `
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div class="pd-card rounded p-3 space-y-1.5">
+          <div class="font-mono text-[10px] uppercase tracking-widest ochre">Economia de Ações (3/turno)</div>
+          <ul class="space-y-1 text-[11px] ink-dim">
+            <li><strong class="ink">1 Ação:</strong> Mover (6m / 4q), Atacar, Recarregar, Usar Item, Levantar, Interagir.</li>
+            <li><strong class="ink">Ataques Múltiplos:</strong> cada ataque extra no mesmo turno sofre <strong>-1 passo</strong> cumulativo.</li>
+            <li><strong class="ink">Mirar (3 Ações):</strong> +1 passo em Médio/Longo (+2 no acerto com Mira Telescópica).</li>
+            <li><strong class="ink">Cobertura:</strong> Parcial concede <strong>+2 Guarda</strong>; Total bloqueia linha de visão.</li>
+          </ul>
+        </div>
+        <div class="pd-card rounded p-3 space-y-1.5">
+          <div class="font-mono text-[10px] uppercase tracking-widest ochre">Dano, Armadura &amp; Limiares</div>
+          <ul class="space-y-1 text-[11px] ink-dim">
+            <li><strong class="ink">RB / RA:</strong> Acerto normal causa <strong>Resultado Baixo (RB)</strong> + bônus; Crítico ou Furtivo usa <strong>Resultado Alto (RA)</strong>.</li>
+            <li><strong class="ink">Armadura (PP):</strong> cada ponto de PP reduz 1 de dano; ao atingir os Limiares do personagem, marca <strong>Condições</strong>.</li>
+            <li><strong class="ink">0 PV / Queda:</strong> personagem entra em estado crítico e rola na tabela de Ferimentos Graves.</li>
+          </ul>
+        </div>
+        <div class="pd-card rounded p-3 space-y-1.5">
+          <div class="font-mono text-[10px] uppercase tracking-widest ochre">Ferimentos Graves (1d6)</div>
+          <div class="space-y-1 text-[11px] ink-dim">
+            ${SEVERE_INJURIES_TABLE.map((inj, i) => `<div><strong class="font-mono ink">${i + 1}.</strong> ${escapeHtml(typeof inj === 'string' ? inj : (inj.name ? inj.name + ' — ' + (inj.effect || inj.desc || '') : JSON.stringify(inj)))}</div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+  } else if (tab === 'survival') {
+    body.innerHTML = `
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div class="pd-card rounded p-3 space-y-1.5">
+          <div class="font-mono text-[10px] uppercase tracking-widest ochre">Sobrevivência &amp; Descanso</div>
+          <ul class="space-y-1 text-[11px] ink-dim">
+            <li><strong class="ink">Diário:</strong> 1 Ração + 1 Água por dia; falta acumula <strong>Fome / Sede</strong> e penaliza testes físicos.</li>
+            <li><strong class="ink">Descanso Curto (1h):</strong> estabiliza ferimentos, recupera fôlego e permite Primeiros Socorros.</li>
+            <li><strong class="ink">Descanso Seguro (Abrigo):</strong> recupera PV, reduz Fadiga e alivia Pânico (com comida e segurança).</li>
+            <li><strong class="text-rose-400">Barulho (1d6):</strong> <strong>1–2</strong> atrai 1d4 ameaças em 1d4 rodadas; <strong>3–6</strong> sem resposta imediata.</li>
+          </ul>
+        </div>
+        <div class="pd-card rounded p-3 space-y-1.5">
+          <div class="font-mono text-[10px] uppercase tracking-widest ochre">Trancas &amp; Arrombamento</div>
+          <div class="space-y-1 text-[11px] ink-dim">
+            ${LOCK_DURABILITIES.map((lk) => `<div><strong class="ink">${escapeHtml(lk.name || lk.label || '')}</strong>${lk.dt ? ` (DT ${lk.dt})` : ''}${lk.hp ? ` · ${lk.hp} PV` : ''}${lk.desc ? ` — ${escapeHtml(lk.desc)}` : ''}</div>`).join('')}
+          </div>
+        </div>
+        <div class="pd-card rounded p-3 space-y-1.5">
+          <div class="font-mono text-[10px] uppercase tracking-widest ochre">Sistemas &amp; Hacking</div>
+          <div class="space-y-1 text-[11px] ink-dim">
+            ${Object.values(HACKING_LEVELS).map((hk) => `<div><strong class="ink">${escapeHtml(hk.name || '')}</strong>${hk.dt ? ` (DT ${hk.dt})` : ''}${hk.desc ? ` — ${escapeHtml(hk.desc)}` : ''}</div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+  } else if (tab === 'weapons') {
+    body.innerHTML = `
+      <div class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          ${WEAPON_RANGES.map((r) => `
+            <div class="pd-card rounded p-2.5">
+              <div class="font-semibold ink">${escapeHtml(r.name)} <span class="font-mono text-[10px] ochre">(${escapeHtml(r.dist)})</span></div>
+              <div class="text-[11px] ink-dim mt-0.5">${escapeHtml(r.desc)}</div>
+            </div>`).join('')}
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          ${WEAPON_PROPERTIES.map((p) => `
+            <div class="pd-card rounded p-2">
+              <span class="font-semibold ink">${escapeHtml(p.name)}:</span>
+              <span class="text-[11px] ink-dim"> ${escapeHtml(p.desc)}</span>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  } else if (tab === 'vehicles') {
+    body.innerHTML = `
+      <div class="space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          <div class="pd-card rounded p-2.5"><strong class="ochre">1. Manobrar (1 Ação):</strong> Destreza + Condução/Náutica para cruzar bloqueios, curvas fechadas ou terreno difícil.</div>
+          <div class="pd-card rounded p-2.5"><strong class="ochre">2. Acelerar / Fugir (2 Ações):</strong> dobra o deslocamento na rodada; consome +1 Combustível se mantido em perseguição.</div>
+          <div class="pd-card rounded p-2.5"><strong class="ochre">3. Atropelar / Colidir (2 Ações):</strong> causa <strong>RB + Impacto</strong> no alvo; veículo sofre metade do dano (reduzido pela Blindagem/PP).</div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          ${VEHICLES_DATA.map((v) => `
+            <div class="pd-card rounded p-2.5 space-y-1">
+              <div class="flex items-center justify-between">
+                <strong class="ink">${escapeHtml(v.name)}</strong>
+                <span class="font-mono text-[10px] ochre">${v.maxPv} PV · ${v.pp} PP</span>
+              </div>
+              <div class="font-mono text-[10px] ink-mute">Passag: ${escapeHtml(v.passengers)} · Carga: ${v.slots} slots · Mov: ${escapeHtml(v.move)} · Imp: ${escapeHtml(v.impact)}</div>
+              <div class="text-[11px] ink-dim">${escapeHtml(v.traits)}</div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  }
+}
+
+function renderPage4() {
+  renderGmCompendium(activeGmCompTab);
 
   // Estilo de Apocalipse
   const styleSelect = document.getElementById('apocalypse-style-select');
   styleSelect.value = masterState.apocalypseStyle || 'tlou';
   const styleObj = APOCALYPSE_STYLES.find((s) => s.id === styleSelect.value) || APOCALYPSE_STYLES[0];
   document.getElementById('apocalypse-style-desc').textContent = styleObj.summary;
-
-  // Assentamento
-  const s = masterState.settlement;
-  document.getElementById('settle-name').value = s.name || '';
-  document.getElementById('settle-size').value = s.size || 'abrigo';
-  document.getElementById('settle-location').value = s.location || 'urbano';
-  document.getElementById('settle-pop').value = s.pop ?? 8;
-  document.getElementById('settle-sec').value = s.sec ?? 3;
-  document.getElementById('settle-moral').value = s.moral ?? 3;
-  document.getElementById('settle-sup').value = s.sup ?? 6;
-  document.getElementById('settle-mat').value = s.mat ?? 4;
-  document.getElementById('settle-fuel').value = s.fuel ?? 2;
-
-  const impCont = document.getElementById('settle-improvements-list');
-  impCont.innerHTML = SETTLEMENT_IMPROVEMENTS.map((imp) => {
-    const built = (s.improvements || []).includes(imp.id);
-    return `
-      <label class="pd-card rounded p-2 flex items-start gap-2 cursor-pointer text-xs ${built ? 'border-emerald-500/40 bg-emerald-500/10' : ''}">
-        <input type="checkbox" class="mt-0.5 accent-emerald-500 settle-imp-check" data-id="${imp.id}" ${built ? 'checked' : ''} />
-        <div>
-          <div class="font-semibold ink">${escapeHtml(imp.name)} <span class="font-mono text-[10px] ochre">(${imp.cost} Mat)</span></div>
-          <div class="text-[10px] ink-dim">${escapeHtml(imp.effect)}</div>
-        </div>
-      </label>`;
-  }).join('');
 
   // NPCs
   const npcList = document.getElementById('npc-relations-list');
@@ -1451,14 +1565,6 @@ function populateStaticSelects() {
   document.getElementById('apocalypse-style-select').innerHTML = APOCALYPSE_STYLES.map(
     (s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`
   ).join('');
-
-  document.getElementById('settle-size').innerHTML = Object.entries(SETTLEMENT_SIZES)
-    .map(([k, v]) => `<option value="${k}">${escapeHtml(v.name)}</option>`)
-    .join('');
-
-  document.getElementById('settle-location').innerHTML = Object.entries(SETTLEMENT_LOCATIONS)
-    .map(([k, v]) => `<option value="${k}">${escapeHtml(v.name)}</option>`)
-    .join('');
 
   document.getElementById('npc-stage-input').innerHTML = NPC_RELATION_STAGES.map(
     (st) => `<option value="${st.id}">${escapeHtml(st.name)}</option>`
@@ -2446,51 +2552,104 @@ function bindEvents() {
     const r = rollDie(6);
     const msg =
       r <= 2
-        ? `${r} — BARULHO ATRAI AMEAÇAS! 1d4 Menores (ou patrulha) chegam em 1d4 rodadas.`
-        : `${r} — Sem resposta imediata no perímetro.`;
-    document.getElementById('noise-roll-result').textContent = msg;
-  });
-
-  ['settle-name', 'settle-size', 'settle-location', 'settle-pop', 'settle-sec', 'settle-moral', 'settle-sup', 'settle-mat', 'settle-fuel'].forEach((id) => {
-    document.getElementById(id).addEventListener('change', () => {
-      const s = masterState.settlement;
-      s.name = document.getElementById('settle-name').value;
-      s.size = document.getElementById('settle-size').value;
-      s.location = document.getElementById('settle-location').value;
-      s.pop = Number(document.getElementById('settle-pop').value);
-      s.sec = Number(document.getElementById('settle-sec').value);
-      s.moral = Number(document.getElementById('settle-moral').value);
-      s.sup = Number(document.getElementById('settle-sup').value);
-      s.mat = Number(document.getElementById('settle-mat').value);
-      s.fuel = Number(document.getElementById('settle-fuel').value);
-      saveToStorage();
-    });
-  });
-
-  document.getElementById('settle-improvements-list').addEventListener('change', (e) => {
-    if (!e.target.classList.contains('settle-imp-check')) return;
-    const id = e.target.dataset.id;
-    const imps = masterState.settlement.improvements || [];
-    if (e.target.checked) {
-      if (!imps.includes(id)) imps.push(id);
-    } else {
-      masterState.settlement.improvements = imps.filter((x) => x !== id);
-    }
-    saveToStorage();
-    renderPage4();
-  });
-
-  document.getElementById('btn-roll-settlement-event').addEventListener('click', () => {
-    const r = rollDie(10);
-    const ev = SETTLEMENT_EVENTS.find((x) => x.roll === r);
-    const out = document.getElementById('settlement-event-output');
-    out.classList.remove('hidden');
-    out.innerHTML = `<strong>1d10 = ${r} — ${escapeHtml(ev.name)}:</strong> ${escapeHtml(ev.desc)}`;
+        ? `<strong class="text-rose-400">1d6 = ${r} — BARULHO ATRAI AMEAÇAS!</strong> 1d4 Menores (ou patrulha) chegam em 1d4 rodadas.`
+        : `<strong>1d6 = ${r}</strong> — Sem resposta imediata no perímetro.`;
+    pushGmRollLog('Barulho', msg);
   });
 
   document.getElementById('btn-roll-road-event').addEventListener('click', () => {
     const r = rollDie(12);
-    document.getElementById('road-event-output').textContent = ROAD_EVENTS[r - 1];
+    pushGmRollLog('Estrada 1d12', escapeHtml(ROAD_EVENTS[r - 1]));
+  });
+
+  document.getElementById('btn-roll-weather').addEventListener('click', () => {
+    const r = rollDie(8);
+    pushGmRollLog('Clima 1d8', escapeHtml(GM_WEATHER_EVENTS[r - 1]));
+  });
+
+  document.getElementById('btn-roll-danger').addEventListener('click', () => {
+    const r = rollDie(10);
+    pushGmRollLog('Sinal 1d10', escapeHtml(GM_DANGER_SIGNS[r - 1]));
+  });
+
+  document.getElementById('btn-gm-clear-log').addEventListener('click', () => {
+    gmRollerHistory = [];
+    document.getElementById('gm-roller-output').textContent = 'Clique em um dos roladores acima para gerar o resultado na hora.';
+    document.getElementById('gm-roller-log').innerHTML = '<div class="italic ink-mute">Nenhuma rolagem registrada ainda.</div>';
+  });
+
+  document.getElementById('btn-gen-location').addEventListener('click', () => {
+    const type = pickRandom(GM_LOCATIONS.types);
+    const state = pickRandom(GM_LOCATIONS.states);
+    const comp = pickRandom(GM_LOCATIONS.complications);
+    const hook = pickRandom(GM_LOCATIONS.hooks);
+    document.getElementById('gm-location-output').innerHTML = `
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2 pb-1.5 border-b hairline">
+          <span class="font-display text-lg uppercase ink">${escapeHtml(type)}</span>
+          <span class="font-mono text-[10px] uppercase tracking-widest ochre">Local de Exploração</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-0.5">
+          <div class="pd-card rounded p-2.5">
+            <div class="font-mono text-[10px] uppercase tracking-wider ink-mute">Estado / Ambiente</div>
+            <div class="mt-0.5 ink">${escapeHtml(state)}</div>
+          </div>
+          <div class="pd-card rounded p-2.5">
+            <div class="font-mono text-[10px] uppercase tracking-wider text-rose-400">Ameaça / Complicação</div>
+            <div class="mt-0.5 ink">${escapeHtml(comp)}</div>
+          </div>
+          <div class="pd-card rounded p-2.5">
+            <div class="font-mono text-[10px] uppercase tracking-wider ochre">Gancho Narrativo</div>
+            <div class="mt-0.5 ink">${escapeHtml(hook)}</div>
+          </div>
+        </div>
+      </div>`;
+  });
+
+  document.getElementById('btn-gen-npc').addEventListener('click', () => {
+    const name = pickRandom(GM_QUICK_NPCS.names);
+    const role = pickRandom(GM_QUICK_NPCS.roles);
+    const trait = pickRandom(GM_QUICK_NPCS.traits);
+    const motive = pickRandom(GM_QUICK_NPCS.motives);
+    const stage = pickRandom(NPC_RELATION_STAGES);
+    lastGeneratedNpc = { name: `${name} (${role})`, stage: stage.id };
+    document.getElementById('gm-location-output').innerHTML = `
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b hairline">
+          <div>
+            <span class="font-display text-lg uppercase ink">${escapeHtml(name)}</span>
+            <span class="text-xs ink-dim ml-1.5">· ${escapeHtml(role)}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[10px] uppercase tracking-wider ochre">Postura: ${escapeHtml(stage.name)}</span>
+            <button id="btn-send-npc-relations" class="pd-btn text-[10px] px-2.5 py-1">+ Salvar nas Relações</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+          <div class="pd-card rounded p-2.5">
+            <div class="font-mono text-[10px] uppercase tracking-wider ink-mute">Traço Marcante</div>
+            <div class="mt-0.5 ink">${escapeHtml(trait)}</div>
+          </div>
+          <div class="pd-card rounded p-2.5">
+            <div class="font-mono text-[10px] uppercase tracking-wider ochre">Motivação Imediata</div>
+            <div class="mt-0.5 ink">${escapeHtml(motive)}</div>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById('btn-send-npc-relations')?.addEventListener('click', () => {
+      if (!lastGeneratedNpc) return;
+      masterState.npcs = masterState.npcs || [];
+      masterState.npcs.push({ ...lastGeneratedNpc });
+      saveToStorage();
+      renderPage4();
+      showToast(`${lastGeneratedNpc.name} adicionado às Relações!`);
+    });
+  });
+
+  document.getElementById('gm-compendium-tabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('.gm-comp-tab');
+    if (!btn) return;
+    renderGmCompendium(btn.dataset.gmTab);
   });
 
   document.getElementById('btn-add-npc').addEventListener('click', () => {
@@ -2570,39 +2729,7 @@ function bindEvents() {
     }
   });
 
-  // Cloud Campaigns
-  document.getElementById('btn-create-campaign').addEventListener('click', async () => {
-    if (!currentUser || !cloudAPI) return showToast('Entre com sua conta Google primeiro.', 'warn');
-    const name = document.getElementById('camp-create-name').value.trim() || 'Mesa Projeto: Declínio';
-    const code = 'PD' + Math.random().toString(36).slice(2, 6).toUpperCase();
-    const payload = {
-      code,
-      name,
-      ownerUid: currentUser.uid,
-      apocalypseStyle: masterState.apocalypseStyle,
-      settlement: masterState.settlement,
-      npcs: masterState.npcs,
-      threats: masterState.threats,
-      updatedAt: Date.now()
-    };
-    const ok = await cloudAPI.saveCampaignImmediate(payload);
-    if (ok) {
-      await cloudAPI.registerUserCampaign(currentUser.uid, { code, name, role: 'master' });
-      connectToCampaign(code);
-      showToast(`Campanha criada! Código: ${code}`);
-    }
-  });
 
-  document.getElementById('btn-join-campaign').addEventListener('click', async () => {
-    if (!currentUser || !cloudAPI) return showToast('Entre com sua conta Google primeiro.', 'warn');
-    const code = document.getElementById('camp-join-code').value.trim().toUpperCase();
-    if (!code) return;
-    const data = await cloudAPI.getCampaignByCode(code);
-    if (!data) return showToast('Campanha não encontrada.', 'error');
-    await cloudAPI.registerUserCampaign(currentUser.uid, { code, name: data.name, role: 'player' });
-    connectToCampaign(code);
-    showToast(`Conectado à campanha ${data.name}!`);
-  });
 }
 
 function refreshEvoTargets() {
