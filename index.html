@@ -38,11 +38,7 @@
           </div>
         </div>
 
-        <nav id="sheet-nav" class="hidden sheet-tabs-shell fixed bottom-0 inset-x-0 z-40 px-3 py-2 flex items-center gap-1 lg:hidden">
-          <button class="nav-item nav-pill active" data-tab="page-1">Ficha</button>
-          <button class="nav-item nav-pill" data-tab="page-arsenal">Arsenal</button>
-          <button class="nav-item nav-pill" data-tab="page-traits">Traços</button>
-        </nav>
+
 
         <div class="flex items-center gap-2 shrink-0 relative">
           <button id="btn-open-roller" class="pd-btn text-xs px-3 py-1.5">Dados</button>
@@ -56,6 +52,10 @@
             <button id="btn-menu-library" class="pd-menu-item">
               <span>Biblioteca de Dossiês</span>
               <span class="font-mono text-[10px] ink-mute">LISTA</span>
+            </button>
+            <button id="btn-menu-settlement" class="pd-menu-item">
+              <span>Assentamento (Base)</span>
+              <span class="font-mono text-[10px] pine">CÓDIGO</span>
             </button>
             <button id="btn-open-master" class="pd-menu-item">
               <span>Painel do Mestre</span>
@@ -94,6 +94,14 @@
     </div>
   </header>
 
+  <nav id="sheet-nav" class="hidden sheet-tabs-shell fixed bottom-0 inset-x-0 z-40 px-2.5 py-2 flex items-center gap-1 lg:hidden no-print">
+    <button id="btn-mobile-back-lib" class="nav-pill" type="button" title="Voltar para a Biblioteca">← Lista</button>
+    <button class="nav-item nav-pill active" data-tab="page-1">Ficha</button>
+    <button class="nav-item nav-pill" data-tab="page-arsenal">Arsenal</button>
+    <button class="nav-item nav-pill" data-tab="page-traits">Traços</button>
+    <button id="btn-mobile-settlement" class="nav-pill" type="button">Base</button>
+  </nav>
+
   <div id="toast-container" class="fixed bottom-20 md:bottom-5 right-4 z-50 flex flex-col gap-2 max-w-sm no-print"></div>
 
   <main class="max-w-5xl mx-auto px-4 py-6 sm:py-8">
@@ -109,7 +117,8 @@
               <span class="font-mono text-xs font-bold px-2.5 py-1 badge-neutral" id="library-count">0</span>
             </h2>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-lib-settlement" class="pd-btn px-3.5 py-2 text-xs">Assentamento</button>
             <button id="lib-btn-export-all" class="pd-btn px-3.5 py-2 text-xs">Backup</button>
             <button id="btn-open-creator" class="pd-btn-primary px-4 py-2 text-xs sm:text-sm">+ Novo Sobrevivente</button>
           </div>
@@ -141,6 +150,7 @@
         <button class="nav-item desk-side-tab active" data-tab="page-1">Ficha</button>
         <button class="nav-item desk-side-tab" data-tab="page-arsenal">Arsenal</button>
         <button class="nav-item desk-side-tab" data-tab="page-traits">Traços</button>
+        <button id="btn-desk-settlement" class="desk-side-tab" type="button">Base</button>
       </aside>
 
       <!-- A FOLHA OFICIAL IMPRESSA E INCLINADA -->
@@ -391,7 +401,10 @@
               </div>
               <div class="mini-bar-track"><div id="slots-progress-bar" class="mini-bar-fill-slots" style="width:0%"></div></div>
             </div>
-            <button id="btn-open-catalog" class="pd-btn-primary text-xs sm:text-sm px-4 py-2">+ Equipar / Catálogo</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-apply-starter-kit" class="pd-btn text-xs px-3 py-2" title="Adiciona 2 Rações, 2 Águas e 1 Lanterna Tática (Etapa 5)">+ Kit Inicial</button>
+              <button id="btn-open-catalog" class="pd-btn-primary text-xs sm:text-sm px-4 py-2">+ Equipar / Catálogo</button>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -417,6 +430,25 @@
               </div>
             </div>
           </div>
+
+          <!-- Referência de Alcances e Propriedades de Armas (Livro Oficial) -->
+          <details class="pd-well p-3.5 no-print">
+            <summary class="cursor-pointer font-mono text-xs font-bold uppercase tracking-wider ink flex items-center justify-between">
+              <span>Referência Rápida: Alcances &amp; Propriedades de Armas</span>
+              <span class="text-[10px] ink-mute">ABRIR ▾</span>
+            </summary>
+            <div class="mt-3 pt-3 border-t hairline space-y-4">
+              <div>
+                <div class="sec-tag mb-1.5">FAIXAS DE ALCANCE</div>
+                <div id="arsenal-ranges-table" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+                <p class="text-[11px] ink-mute italic mt-1.5">Disparar acima do alcance da arma impõe -1 passo por faixa excedida (ignorado em Armas Longas e Arquearia com Olho de Águia).</p>
+              </div>
+              <div>
+                <div class="sec-tag mb-1.5">PROPRIEDADES DE ARMAS</div>
+                <div id="arsenal-properties-table" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs"></div>
+              </div>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -498,6 +530,194 @@
       </article>
     </div>
 
+
+    <!-- ==================== VIEW 2.5: ASSENTAMENTO COMPARTILHADO ==================== -->
+    <section id="view-settlement" class="hidden space-y-6">
+      <div class="library-desk-head pb-4 border-b border-[#ebd4ac]/20 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div class="sec-tag mb-1">BASE DO GRUPO · ADMINISTRAÇÃO COMPARTILHADA</div>
+          <h2 class="font-display text-3xl sm:text-4xl uppercase ink leading-none flex flex-wrap items-center gap-3">
+            <span id="sh-title-display">Assentamento</span>
+            <span id="sh-code-badge" class="hidden font-mono text-xs font-bold px-2.5 py-1 badge-ok"></span>
+          </h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="sh-sync-pill" class="font-mono text-[11px] px-2.5 py-1 rounded border border-[#ebd4ac]/25 ink-dim">Modo Local</span>
+          <button id="btn-sh-copy-code" class="hidden pd-btn px-3 py-1.5 text-xs">Copiar Código</button>
+          <button id="btn-sh-leave" class="hidden pd-btn-danger px-3 py-1.5 text-xs">Trocar / Sair</button>
+        </div>
+      </div>
+
+      <!-- Painel de Conexão por Código -->
+      <div id="sh-connect-panel" class="pd-panel p-5 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="pd-well p-4 space-y-2.5">
+            <div class="sec-tag">CRIAR NOVO ASSENTAMENTO</div>
+            <p class="text-xs ink-dim">Gera um código exclusivo para você compartilhar com o grupo. Todos com o código podem editar recursos, melhorias, veículos e estoque em tempo real.</p>
+            <div class="flex gap-2">
+              <input id="sh-create-name" type="text" class="pd-input flex-1 px-3 py-2 text-xs" placeholder="Ex: Fazenda Esperança, Delegacia Sul..." />
+              <button id="btn-sh-create" class="pd-btn-primary px-4 py-2 text-xs shrink-0">+ Criar Base</button>
+            </div>
+          </div>
+          <div class="pd-well p-4 space-y-2.5">
+            <div class="sec-tag">ENTRAR COM CÓDIGO DO GRUPO</div>
+            <p class="text-xs ink-dim">Digite o código compartilhado por um aliado (ex.: <span class="font-mono">K7M4P2</span>) para administrar o mesmo assentamento.</p>
+            <div class="flex gap-2">
+              <input id="sh-join-code" type="text" class="pd-input flex-1 px-3 py-2 text-xs font-mono uppercase" placeholder="Código (ex: K7M4P2)" maxlength="14" />
+              <button id="btn-sh-join" class="pd-btn-primary px-4 py-2 text-xs shrink-0">Entrar</button>
+            </div>
+          </div>
+        </div>
+        <div id="sh-recent-wrap" class="hidden pt-2 border-t hairline space-y-2">
+          <div class="sec-tag">BASES RECENTES</div>
+          <div id="sh-recent-list" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Painel Principal da Base Conectada -->
+      <div id="sh-workspace" class="hidden space-y-5">
+        <!-- Identidade, Porte e Contadores -->
+        <div class="pd-panel p-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="sec-tag block mb-1">NOME DA BASE</label>
+              <input id="sh-name" type="text" class="pd-input w-full px-3 py-2 text-sm font-semibold" placeholder="Nome do Assentamento" />
+            </div>
+            <div>
+              <label class="sec-tag block mb-1">PORTE DA BASE</label>
+              <select id="sh-size" class="pd-input w-full px-3 py-2 text-xs"></select>
+            </div>
+            <div>
+              <label class="sec-tag block mb-1">MODELO INICIAL</label>
+              <select id="sh-location" class="pd-input w-full px-3 py-2 text-xs"></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            <div class="pd-well p-3 text-center space-y-1.5">
+              <div class="sec-tag">POPULAÇÃO</div>
+              <div class="flex items-center justify-center gap-2">
+                <button class="pd-btn w-7 h-7 text-xs sh-step-btn" data-field="pop" data-delta="-1">−</button>
+                <span id="sh-val-pop" class="font-display text-2xl font-bold ink min-w-[2ch]">6</span>
+                <button class="pd-btn w-7 h-7 text-xs sh-step-btn" data-field="pop" data-delta="1">+</button>
+              </div>
+              <div id="sh-max-pop" class="text-[10px] font-mono ink-mute">máx. 10</div>
+            </div>
+            <div class="pd-well p-3 text-center space-y-1.5">
+              <div class="sec-tag">SEGURANÇA</div>
+              <div class="flex items-center justify-center gap-2">
+                <button class="pd-btn w-7 h-7 text-xs sh-step-btn" data-field="sec" data-delta="-1">−</button>
+                <span id="sh-val-sec" class="font-display text-2xl font-bold ink min-w-[2ch]">3</span>
+                <button class="pd-btn w-7 h-7 text-xs sh-step-btn" data-field="sec" data-delta="1">+</button>
+              </div>
+              <div class="text-[10px] font-mono ink-mute">escala 0–10</div>
+            </div>
+            <div class="pd-well p-3 text-center space-y-1.5">
+              <div class="sec-tag">MORAL</div>
+              <div class="flex items-center justify-center gap-2">
+                <button class="pd-btn w-7 h-7 text-xs sh-step-btn" data-field="moral" data-delta="-1">−</button>
+                <span id="sh-val-moral" class="font-display text-2xl font-bold ink min-w-[2ch]">5</span>
+                <button class="pd-btn w-7 h-7 text-xs sh-step-btn" data-field="moral" data-delta="1">+</button>
+              </div>
+              <div class="text-[10px] font-mono ink-mute">escala 0–10</div>
+            </div>
+            <div class="pd-well p-3 text-center space-y-1.5">
+              <div class="sec-tag">SUPRIMENTOS</div>
+              <div class="flex items-center justify-center gap-2">
+                <button class="pd-btn w-7 h-7 text-xs sh-step-btn" data-field="sup" data-delta="-1">−</button>
+                <span id="sh-val-sup" class="font-display text-2xl font-bold ink min-w-[2ch]">6</span>
+                <button class="pd-btn w-7 h-7 text-xs sh-step-btn" data-field="sup" data-delta="1">+</button>
+              </div>
+              <div id="sh-cycle-summary" class="text-[10px] font-mono ink-mute">Consumo: -2/ciclo</div>
+            </div>
+            <div class="pd-well p-3 text-center space-y-1.5">
+              <div class="sec-tag">MATERIAIS</div>
+              <div class="flex items-center justify-center gap-2">
+                <button class="pd-btn w-7 h-7 text-xs sh-step-btn" data-field="mat" data-delta="-1">−</button>
+                <span id="sh-val-mat" class="font-display text-2xl font-bold ink min-w-[2ch]">4</span>
+                <button class="pd-btn w-7 h-7 text-xs sh-step-btn" data-field="mat" data-delta="1">+</button>
+              </div>
+              <div class="text-[10px] font-mono ink-mute">sucata / peças</div>
+            </div>
+            <div class="pd-well p-3 text-center space-y-1.5">
+              <div class="sec-tag">COMBUSTÍVEL</div>
+              <div class="flex items-center justify-center gap-2">
+                <button class="pd-btn w-7 h-7 text-xs sh-step-btn" data-field="fuel" data-delta="-1">−</button>
+                <span id="sh-val-fuel" class="font-display text-2xl font-bold ink min-w-[2ch]">2</span>
+                <button class="pd-btn w-7 h-7 text-xs sh-step-btn" data-field="fuel" data-delta="1">+</button>
+              </div>
+              <div class="text-[10px] font-mono ink-mute">cargas</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t hairline">
+            <div id="sh-cycle-math" class="text-xs font-mono ink-dim"></div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-sh-run-cycle" class="pd-btn-primary text-xs px-3.5 py-1.5">Fechar Ciclo (Prod. − Cons.)</button>
+              <button id="btn-sh-roll-event" class="pd-btn text-xs px-3 py-1.5">Evento Base (1d10)</button>
+              <button id="btn-sh-roll-road" class="pd-btn text-xs px-3 py-1.5">Estrada (1d12)</button>
+            </div>
+          </div>
+          <div id="sh-last-event" class="hidden pd-well p-3 text-xs font-medium ochre"></div>
+        </div>
+
+        <!-- Melhorias & Garagem de Veículos -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Catálogo de Melhorias -->
+          <div class="lg:col-span-6 pd-panel p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="sec-tag">MELHORIAS DA BASE</div>
+              <span id="sh-impr-count" class="font-mono text-xs ink-dim">0 / 3</span>
+            </div>
+            <div id="sh-improvements-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- Garagem & Veículos (Regras do Livro Novo) -->
+          <div class="lg:col-span-6 pd-panel p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="sec-tag">GARAGEM &amp; VEÍCULOS</div>
+              <div class="flex gap-1.5">
+                <select id="sh-vehicle-select" class="pd-input px-2.5 py-1 text-xs"></select>
+                <button id="btn-sh-add-vehicle" class="pd-btn-primary px-3 py-1 text-xs">+ Veículo</button>
+              </div>
+            </div>
+            <div id="sh-vehicles-list" class="space-y-2.5"></div>
+            <details class="pd-well p-3 text-xs">
+              <summary class="cursor-pointer font-mono text-[11px] font-bold uppercase ink">Regras de Veículos &amp; Piloto (3 Ações) ▾</summary>
+              <ul class="mt-2 space-y-1 ink-dim list-disc pl-4">
+                <li><strong>Entrar / Sair / Ligar (1 ação)</strong> · <strong>Conduzir / Acelerar (1 ação):</strong> move até o deslocamento do veículo.</li>
+                <li><strong>Manobra Evasiva (2 ações — 1 ação para Piloto):</strong> <em>Destreza + Condução/Náutica</em> (DT 10) dá +2 Guarda ou abre fuga.</li>
+                <li><strong>Atropelar / Abalroar (2 ações):</strong> <em>Destreza + Condução</em> vs Guarda; dano <strong>RA + Impacto</strong> (veículo sofre metade − PP).</li>
+                <li><strong>Colisão / 0 PV:</strong> Veículo fica <em>Quebrado</em> e ocupantes sofrem <strong>2d6</strong> (<strong>metade</strong> com <em>Piloto</em>). Reparo: 2 Materiais + Mecânica DT 13.</li>
+                <li><strong>Perseguição (Teste Estendido):</strong> Arriscada (DT 13, soma RA) ou Segura (DT 10, soma RB) até PA 15.</li>
+              </ul>
+            </details>
+          </div>
+        </div>
+
+        <!-- Estoque Compartilhado & Diário da Base -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 pd-panel p-5 space-y-3">
+            <div class="sec-tag">ARMAZÉM COMPARTILHADO DO GRUPO</div>
+            <div class="flex flex-wrap gap-2">
+              <select id="sh-stash-catalog" class="pd-input flex-1 min-w-[160px] px-2.5 py-1.5 text-xs"></select>
+              <button id="btn-sh-add-catalog-item" class="pd-btn-primary px-3 py-1.5 text-xs">+ Do Catálogo</button>
+            </div>
+            <div class="flex gap-2">
+              <input id="sh-stash-custom-name" type="text" class="pd-input flex-1 px-2.5 py-1.5 text-xs" placeholder="Ou adicionar item personalizado no armazém..." />
+              <button id="btn-sh-add-custom-item" class="pd-btn px-3 py-1.5 text-xs">+ Livre</button>
+            </div>
+            <div id="sh-stash-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+
+          <div class="lg:col-span-5 pd-panel p-5 space-y-2.5">
+            <div class="sec-tag">DIÁRIO, FACÇÕES &amp; ACORDOS DA BASE</div>
+            <textarea id="sh-notes" rows="8" class="pd-input w-full px-3 py-2 text-xs leading-relaxed" placeholder="Anotações compartilhadas do grupo: localização no mapa, facções vizinhas, turnos de vigia, metas..."></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== VIEW 3: PAINEL DO MESTRE ==================== -->
     <section id="page-4" class="hidden space-y-6">
       <div class="library-desk-head pb-4 border-b border-[#ebd4ac]/20">
@@ -527,7 +747,7 @@
         <div class="lg:col-span-3 pd-panel p-5 space-y-3 flex flex-col justify-between">
           <div>
             <div class="sec-tag accent">BARULHO (1d6)</div>
-            <p class="text-xs ink-dim mt-1">1–2 Silencioso · 3–4 Atenção · 5–6 Horda</p>
+            <p class="text-xs ink-dim mt-1">1–2 Atrai 1d4 ameaças (1d4 rod.) · 3–6 Sem resposta</p>
           </div>
           <button id="btn-roll-noise" class="pd-btn-danger w-full py-2.5 text-xs">Rolar Barulho (1d6)</button>
           <div id="noise-roll-result" class="pd-well p-2.5 text-center font-mono text-xs font-bold ink">—</div>
