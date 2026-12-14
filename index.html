@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0c0806" />
+  <title>PROJETO: DECLÍNIO</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Special+Elite&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="antialiased selection:bg-[#ebe7dc] selection:text-[#0a0c0b]">
+
+  <!-- GRÃO CINEMATOGRÁFICO 35MM SUTIL -->
+  <svg class="film-grain" width="100%" height="100%" aria-hidden="true">
+    <filter id="grain-35mm">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#grain-35mm)" />
+  </svg>
+
+  <!-- ==================== CABEÇALHO LIMPO ==================== -->
+  <header class="top-header sticky top-0 z-40 no-print">
+    <div class="max-w-5xl mx-auto px-4">
+      <div class="h-14 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="btn-back-library" class="hidden pd-btn text-xs px-3 py-1.5 flex items-center gap-1.5 shrink-0" title="Voltar para a Biblioteca">
+            <span>←</span><span>Biblioteca</span>
+          </button>
+          <div id="brand-logo" class="flex items-center gap-2 min-w-0">
+            <h1 class="font-display text-2xl font-extrabold tracking-wider uppercase ink truncate">
+              PROJETO: <span class="ink-dim">DECLÍNIO</span>
+            </h1>
+          </div>
+        </div>
+
+        <nav id="sheet-nav" class="hidden sheet-tabs-shell fixed bottom-0 inset-x-0 z-40 px-3 py-2 flex items-center gap-1 lg:hidden">
+          <button class="nav-item nav-pill active" data-tab="page-1">Ficha</button>
+          <button class="nav-item nav-pill" data-tab="page-arsenal">Arsenal</button>
+          <button class="nav-item nav-pill" data-tab="page-traits">Traços</button>
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0 relative">
+          <button id="btn-open-roller" class="pd-btn text-xs px-3 py-1.5">Dados</button>
+          <button id="btn-toggle-menu" class="pd-btn text-xs px-3 py-1.5" aria-expanded="false" aria-haspopup="true">Menu ▾</button>
+
+          <div id="global-menu-popover" class="hidden pd-menu-popover absolute right-0 top-12 w-56 p-1.5 z-50 space-y-0.5">
+            <button id="btn-menu-new-char" class="pd-menu-item">
+              <span>+ Novo Sobrevivente</span>
+              <span class="font-mono text-[10px] ink-mute">NOVO</span>
+            </button>
+            <button id="btn-menu-library" class="pd-menu-item">
+              <span>Biblioteca de Dossiês</span>
+              <span class="font-mono text-[10px] ink-mute">LISTA</span>
+            </button>
+            <button id="btn-open-master" class="pd-menu-item">
+              <span>Painel do Mestre</span>
+              <span class="font-mono text-[10px] ink-mute">MESA</span>
+            </button>
+            <div class="my-1 border-t hairline"></div>
+            <button id="btn-export-json" class="hidden pd-menu-item">
+              <span>Exportar JSON</span>
+              <span class="text-xs ink-mute">↓</span>
+            </button>
+            <label id="lbl-import-json" class="pd-menu-item">
+              <span>Importar JSON</span>
+              <span class="text-xs ink-mute">↑</span>
+              <input id="input-import-json" type="file" accept=".json" class="hidden" />
+            </label>
+            <button id="btn-print" class="hidden pd-menu-item">
+              <span>Imprimir Ficha</span>
+              <span class="font-mono text-[10px] ink-mute">PDF</span>
+            </button>
+            <div class="my-1 border-t hairline"></div>
+            <div class="px-3 py-1.5 flex items-center justify-between text-[11px]">
+              <span class="ink-mute">Status</span>
+              <span id="cloud-status" class="font-mono ink-dim">Local</span>
+            </div>
+            <span id="user-badge" class="hidden block px-3 pb-1 text-[11px] font-mono pine truncate"></span>
+            <button id="btn-google-login" class="pd-menu-item">
+              <span>Entrar com Google</span>
+              <span class="font-mono text-[10px] pine">NUVEM</span>
+            </button>
+            <button id="btn-google-logout" class="hidden pd-menu-item">
+              <span class="accent">Sair da Conta</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast-container" class="fixed bottom-20 md:bottom-5 right-4 z-50 flex flex-col gap-2 max-w-sm no-print"></div>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- ==================== VIEW 1: BIBLIOTECA ==================== -->
+    <section id="view-library" class="space-y-6">
+      <div class="library-desk-head space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#ebd4ac]/20">
+          <div>
+            <div class="sec-tag mb-1.5">ARQUIVO DE CAMPO · MESA DE REGISTROS</div>
+            <h2 class="font-display text-3xl sm:text-4xl uppercase ink leading-none flex items-center gap-3">
+              <span>Dossiês de Sobreviventes</span>
+              <span class="font-mono text-xs font-bold px-2.5 py-1 badge-neutral" id="library-count">0</span>
+            </h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="lib-btn-export-all" class="pd-btn px-3.5 py-2 text-xs">Backup</button>
+            <button id="btn-open-creator" class="pd-btn-primary px-4 py-2 text-xs sm:text-sm">+ Novo Sobrevivente</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input id="lib-search" type="text" class="pd-input sm:col-span-8 px-3.5 py-2 text-sm" placeholder="Buscar por nome, jogador ou arquétipo..." />
+          <select id="lib-filter-arch" class="pd-input sm:col-span-4 px-3 py-2 text-sm">
+            <option value="all">Todos os Arquétipos</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="library-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== VIEW 2: DOSSIÊ SOBRE A MESA ==================== -->
+    <div id="view-sheet" class="hidden desk-sheet-stage">
+      <!-- Segunda folha deslocada por baixo -->
+      <div class="paper-underlay" aria-hidden="true"></div>
+
+      <!-- Recorte de anotação azulada saindo pela borda esquerda -->
+      <div class="desk-blue-slip" aria-hidden="true">
+        REG. CAMPO<br/>ZONA 04<br/>----------<br/>NÃO PERDER<br/>EM CONTENÇÃO<br/>----------<br/>PROTOCOLO<br/>DECLÍNIO
+      </div>
+
+      <!-- Abas físicas de arquivo saindo pela lateral esquerda (desktop) -->
+      <aside class="hidden lg:flex desk-side-tabs no-print" aria-label="Abas do Dossiê">
+        <button class="nav-item desk-side-tab active" data-tab="page-1">Ficha</button>
+        <button class="nav-item desk-side-tab" data-tab="page-arsenal">Arsenal</button>
+        <button class="nav-item desk-side-tab" data-tab="page-traits">Traços</button>
+      </aside>
+
+      <!-- A FOLHA OFICIAL IMPRESSA E INCLINADA -->
+      <article class="paper-sheet p-5 sm:p-8 lg:p-10 space-y-6 overflow-hidden">
+        <!-- Mancha de sangue seco visível na margem superior direita (multiply, sem bloquear cliques) -->
+        <svg class="paper-blood-top" viewBox="0 0 240 240" aria-hidden="true">
+          <defs>
+            <radialGradient id="bloodTopGrad" cx="56%" cy="48%" r="50%">
+              <stop offset="0%" stop-color="#540808" stop-opacity="0.88" />
+              <stop offset="52%" stop-color="#7c1212" stop-opacity="0.66" />
+              <stop offset="84%" stop-color="#961b1b" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#961b1b" stop-opacity="0" />
+            </radialGradient>
+            <filter id="bloodBleedTop" x="-20%" y="-20%" width="140%" height="140%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.065" numOctaves="3" result="noise" />
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="10" />
+            </filter>
+          </defs>
+          <g filter="url(#bloodBleedTop)">
+            <path d="M138 66 C164 56, 198 68, 210 92 C222 114, 212 146, 188 158 C164 170, 130 162, 116 142 C102 122, 112 76, 138 66 Z" fill="url(#bloodTopGrad)" />
+            <path d="M158 84 C176 80, 194 92, 196 110 C198 128, 182 142, 162 140 C144 138, 134 124, 138 106 C140 94, 148 86, 158 84 Z" fill="#470707" fill-opacity="0.48" />
+            <ellipse cx="102" cy="118" rx="11" ry="6.5" transform="rotate(-18 102 118)" fill="#6b1010" fill-opacity="0.68" />
+            <circle cx="82" cy="108" r="4.8" fill="#6b1010" fill-opacity="0.72" />
+            <circle cx="94" cy="142" r="3.4" fill="#7c1414" fill-opacity="0.66" />
+            <circle cx="68" cy="126" r="2.6" fill="#6b1010" fill-opacity="0.62" />
+            <ellipse cx="132" cy="176" rx="7" ry="4.2" transform="rotate(26 132 176)" fill="#6b1010" fill-opacity="0.58" />
+            <circle cx="152" cy="192" r="3.2" fill="#7c1414" fill-opacity="0.62" />
+          </g>
+        </svg>
+        <!-- Mancha de sangue seco no canto inferior direito -->
+        <svg class="paper-blood-stain" viewBox="0 0 240 240" aria-hidden="true">
+          <defs>
+            <radialGradient id="bloodCore" cx="52%" cy="54%" r="50%">
+              <stop offset="0%" stop-color="#4f0808" stop-opacity="0.88" />
+              <stop offset="55%" stop-color="#7c1212" stop-opacity="0.64" />
+              <stop offset="85%" stop-color="#941c1c" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#941c1c" stop-opacity="0" />
+            </radialGradient>
+            <filter id="bloodBleed" x="-20%" y="-20%" width="140%" height="140%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" result="noise" />
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="9" />
+            </filter>
+          </defs>
+          <g filter="url(#bloodBleed)">
+            <path d="M126 112 C148 102, 178 108, 194 128 C208 146, 204 176, 184 192 C164 208, 130 206, 112 188 C94 170, 96 138, 110 124 C115 119, 120 115, 126 112 Z" fill="url(#bloodCore)" />
+            <path d="M150 132 C166 128, 182 138, 186 154 C190 170, 176 186, 158 186 C140 186, 128 172, 130 154 C132 142, 140 134, 150 132 Z" fill="#420606" fill-opacity="0.48" />
+            <ellipse cx="98" cy="108" rx="10" ry="6.5" transform="rotate(-24 98 108)" fill="#6b1010" fill-opacity="0.65" />
+            <circle cx="80" cy="96" r="4.5" fill="#6b1010" fill-opacity="0.7" />
+            <circle cx="114" cy="88" r="3.2" fill="#7c1414" fill-opacity="0.65" />
+            <circle cx="72" cy="118" r="2.6" fill="#6b1010" fill-opacity="0.6" />
+          </g>
+        </svg>
+        <!-- Marca de polegar sujo de sangue na margem esquerda -->
+        <svg class="paper-blood-smudge" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <radialGradient id="smudgeGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#610c0c" stop-opacity="0.62" />
+              <stop offset="65%" stop-color="#7c1616" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#7c1616" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="44" cy="60" rx="34" ry="44" transform="rotate(-14 44 60)" fill="url(#smudgeGrad)" />
+          <ellipse cx="66" cy="40" rx="7" ry="4" transform="rotate(-30 66 40)" fill="#610c0c" fill-opacity="0.42" />
+          <circle cx="78" cy="54" r="3" fill="#610c0c" fill-opacity="0.45" />
+        </svg>
+
+        <!-- CABEÇALHO IMPRESSO DO DOCUMENTO + EMBLEMA -->
+        <header class="flex items-start justify-between gap-4 pb-4 border-b-2 border-[#1a120c]/30">
+          <div class="space-y-1">
+            <div class="font-display text-2xl sm:text-3xl uppercase tracking-wider ink leading-none">PROJETO: DECLÍNIO</div>
+            <div class="font-mono text-[10px] sm:text-[11px] ink-dim tracking-wide">Documento oficial de campo · Registro de Sobrevivente · Zona de Contenção</div>
+          </div>
+          <!-- Emblema desenhado em tinta preta no canto superior direito -->
+          <svg class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 opacity-85" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M32 4 L54 14 V31 C54 46 44 56 32 60 C20 56 10 46 10 31 V14 Z" stroke="#1a120c" stroke-width="2.4" fill="rgba(26,18,12,0.06)"/>
+            <path d="M32 10 L48 18 V30 C48 41 41 49 32 53 C23 49 16 41 16 30 V18 Z" stroke="#1a120c" stroke-width="1.2" stroke-dasharray="2 2"/>
+            <path d="M22 26 L32 18 L42 26 L38 42 L32 36 L26 42 Z" fill="#1a120c"/>
+            <circle cx="32" cy="28" r="3" fill="#ebd4ac"/>
+          </svg>
+        </header>
+
+      <!-- TELA 1: FICHA -->
+      <section id="page-1" class="tab-page print-show-all space-y-7">
+
+        <!-- IDENTIFICAÇÃO + STATS + CONDIÇÃO/PÂNICO -->
+        <div class="space-y-6">
+          <div class="space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
+            <div class="lg:col-span-7 space-y-2.5">
+              <div class="flex items-end gap-2">
+                <span class="sec-tag shrink-0">IDENTIFICAÇÃO</span>
+                <span class="doc-dotted-line"></span>
+              </div>
+              <input id="char-name" type="text" class="hero-input w-full py-0.5 font-display text-3xl sm:text-4xl uppercase ink leading-none" placeholder="Nome do Sobrevivente" />
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <select id="char-archetype" class="pd-input w-full px-2.5 py-1.5 text-xs font-semibold"></select>
+                <input id="char-player" type="text" class="pd-input w-full px-2.5 py-1.5 text-xs" placeholder="Jogador(a)" />
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 grid grid-cols-3 gap-2.5">
+              <div class="pd-card p-2.5 text-center">
+                <div class="sec-tag text-[10px]">Guarda</div>
+                <div id="stat-guard" class="font-display text-3xl ink leading-none mt-1">7</div>
+              </div>
+              <div class="pd-card p-2.5 text-center">
+                <div class="sec-tag text-[10px]">Desloc.</div>
+                <div id="stat-move" class="font-mono text-xs font-bold ink mt-2">6m (4q)</div>
+              </div>
+              <div class="pd-card p-2.5 text-center">
+                <div class="sec-tag text-[10px]">Limiares</div>
+                <div id="thresholds-display" class="font-mono text-xs font-bold accent mt-2">1 / 4 / 7</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="turn-archetype-hint" class="hidden text-xs ink-dim px-3.5 py-2 rounded border hairline bg-[#1a120c]/[0.05]"></div>
+
+          <!-- CONDIÇÃO & PÂNICO LADO A LADO -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-5 border-t hairline">
+            <!-- CONDIÇÃO -->
+            <div class="space-y-3">
+              <div class="flex items-baseline justify-between">
+                <h2 class="font-display text-2xl font-bold uppercase ink flex items-baseline gap-2.5">
+                  <span>Condição</span>
+                  <span id="cond-label" class="font-mono text-sm font-bold accent">0 / 10</span>
+                </h2>
+                <span class="font-mono text-[10px] ink-mute">10 = MORRENDO</span>
+              </div>
+              <div id="condition-pips" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5"></div>
+              <div id="dying-banner" class="hidden rounded p-3 space-y-2 border border-red-500/40 bg-red-500/10">
+                <div class="text-xs font-bold accent">
+                  MORRENDO — Máx. <span id="dying-max-rounds">3</span> rodadas (Atual: <span id="dying-round-count">0</span>)
+                </div>
+                <div class="flex gap-2">
+                  <button id="btn-dying-next-round" class="pd-btn text-xs px-2.5 py-1">+1 Rodada</button>
+                  <button id="btn-stabilize-roll" class="pd-btn-primary text-xs px-2.5 py-1">Estabilizar</button>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs ink-dim">Dano:</span>
+                <input id="dmg-incoming-input" type="number" min="0" value="4" class="pd-input w-14 px-2 py-1 font-mono text-xs text-center" />
+                <button id="btn-apply-dmg" class="pd-btn-danger text-xs px-3 py-1">Aplicar</button>
+                <span id="dmg-feedback" class="text-xs font-semibold accent"></span>
+              </div>
+            </div>
+
+            <!-- PÂNICO -->
+            <div class="space-y-3 lg:border-l lg:border-[#1a120c]/20 lg:pl-6">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h2 class="font-display text-2xl font-bold uppercase ink flex items-baseline gap-2.5 leading-none">
+                    <span>Pânico</span>
+                    <span id="panic-label" class="font-mono text-sm font-bold ochre">0 / 8</span>
+                  </h2>
+                  <p class="font-mono text-[10px] ink-mute mt-1">CRISE <span id="panic-crisis-mark">4</span> · COLAPSO <span id="panic-collapse-mark">8</span></p>
+                </div>
+                <button id="btn-roll-resilience" class="pd-btn text-xs px-3 py-1 ochre">Resiliência</button>
+              </div>
+              <div id="panic-pips" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5"></div>
+              <div id="panic-alert-box" class="hidden p-2.5 rounded text-xs font-medium"></div>
+            </div>
+          </div>
+          </div>
+        </div>
+
+        <!-- CORPO: ARMAS PRONTAS + ATRIBUTOS & PERÍCIAS -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- COLDRE / ARMAS PRONTAS -->
+          <div class="lg:col-span-4 doc-section space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b hairline">
+              <h2 class="font-display text-xl font-bold uppercase ink">Armas Prontas</h2>
+              <div class="flex items-center gap-1 text-xs ink-dim">
+                <span>Atq:<strong id="multi-attack-count" class="font-mono ink ml-0.5">0</strong></span>
+                <span id="multi-attack-penalty" class="hidden font-mono text-[10px]"></span>
+                <button id="btn-atk-minus" class="pd-btn w-6 h-6 text-xs flex items-center justify-center">-</button>
+                <button id="btn-atk-plus" class="pd-btn w-6 h-6 text-xs flex items-center justify-center">+</button>
+                <button id="btn-atk-reset" class="pd-btn px-1.5 h-6 text-[10px]">0</button>
+              </div>
+            </div>
+            <div id="quick-weapons-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- MAPA TÁTICO DOBRADO: ATRIBUTOS & PERÍCIAS -->
+          <div class="lg:col-span-8 doc-section space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b hairline">
+              <div>
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="px-1.5 py-0.5 rounded border font-mono text-[10px] font-bold die-d4">d4</span>
+                  <span class="px-1.5 py-0.5 rounded border font-mono text-[10px] font-bold die-d6">d6</span>
+                  <span class="px-1.5 py-0.5 rounded border font-mono text-[10px] font-bold die-d8">d8</span>
+                  <span class="px-1.5 py-0.5 rounded border font-mono text-[10px] font-bold die-d10">d10</span>
+                  <span class="px-1.5 py-0.5 rounded border font-mono text-[10px] font-bold die-d12">d12</span>
+                </div>
+                <h2 class="font-display text-2xl font-bold uppercase ink leading-none">Atributos &amp; Perícias</h2>
+              </div>
+
+              <!-- Modificadores de Rolagem (Sem DT) -->
+              <div class="flex items-center gap-2 pd-well px-3 py-1.5 text-xs">
+                <label class="flex items-center gap-1.5 ink-dim">
+                  <span>Passos</span>
+                  <select id="roll-step-mod" class="pd-input px-1.5 py-0.5 font-mono text-xs">
+                    <option value="-3">-3</option><option value="-2">-2</option><option value="-1">-1</option>
+                    <option value="0" selected>0</option>
+                    <option value="1">+1</option><option value="2">+2</option><option value="3">+3</option>
+                  </select>
+                </label>
+                <label class="flex items-center gap-1.5 ink-dim">
+                  <span>Mod</span>
+                  <input id="roll-flat-mod" type="number" value="0" class="pd-input w-12 px-1 py-0.5 font-mono text-xs text-center" />
+                </label>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scroll-thin" id="attr-focus-tabs">
+                <button class="pd-btn px-2.5 py-1 text-xs attr-tab-btn pill-active shrink-0" data-attr="all">Todos</button>
+                <button class="pd-btn px-2.5 py-1 text-xs attr-tab-btn shrink-0" data-attr="fisico">Físico</button>
+                <button class="pd-btn px-2.5 py-1 text-xs attr-tab-btn shrink-0" data-attr="destreza">Destreza</button>
+                <button class="pd-btn px-2.5 py-1 text-xs attr-tab-btn shrink-0" data-attr="acuidade">Acuidade</button>
+                <button class="pd-btn px-2.5 py-1 text-xs attr-tab-btn shrink-0" data-attr="intelecto">Intelecto</button>
+                <button class="pd-btn px-2.5 py-1 text-xs attr-tab-btn shrink-0" data-attr="espirito">Espírito</button>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <label class="flex items-center gap-1.5 text-xs ink-dim cursor-pointer select-none">
+                  <input id="toggle-trained-only" type="checkbox" style="accent-color:#f0ede6" />
+                  <span class="font-mono">d6+</span>
+                </label>
+                <input id="skill-search" type="text" class="pd-input px-2.5 py-1 text-xs flex-1 sm:w-36" placeholder="Filtrar..." />
+              </div>
+            </div>
+
+            <div id="attributes-skills-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TELA 2: MOCHILA / MALETA TÁTICA -->
+      <section id="page-arsenal" class="tab-page hidden space-y-6 print-show-all">
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b hairline">
+            <div class="flex-1 min-w-[200px]">
+              <div class="sec-tag">ARSENAL &amp; CARGA</div>
+              <div class="flex items-baseline justify-between mt-0.5 mb-2">
+                <h2 class="font-display text-3xl font-bold uppercase ink">Mochila &amp; Arsenal</h2>
+                <span id="slots-usage-label" class="font-mono text-xs font-bold ink">0 / 20 Slots</span>
+              </div>
+              <div class="mini-bar-track"><div id="slots-progress-bar" class="mini-bar-fill-slots" style="width:0%"></div></div>
+            </div>
+            <button id="btn-open-catalog" class="pd-btn-primary text-xs sm:text-sm px-4 py-2">+ Equipar / Catálogo</button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-5 space-y-2.5">
+              <div class="sec-tag">EQUIPADO NO CORPO</div>
+              <div class="pd-well p-3">
+                <div id="equipped-arsenal-grid" class="space-y-2.5"></div>
+              </div>
+            </div>
+            <div class="lg:col-span-7 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="sec-tag">MOCHILA</div>
+                <div id="inv-filter-pills" class="flex flex-wrap gap-1.5">
+                  <button class="pd-btn px-2.5 py-1 text-xs inv-pill pill-active" data-filter="all">Todos</button>
+                  <button class="pd-btn px-2.5 py-1 text-xs inv-pill" data-filter="weapons">Armas</button>
+                  <button class="pd-btn px-2.5 py-1 text-xs inv-pill" data-filter="armor">Proteções</button>
+                  <button class="pd-btn px-2.5 py-1 text-xs inv-pill" data-filter="supplies">Suprimentos</button>
+                  <button class="pd-btn px-2.5 py-1 text-xs inv-pill" data-filter="gear">Outros</button>
+                </div>
+              </div>
+              <div class="pd-well p-3">
+                <div id="inventory-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TELA 3: TRAÇOS & EVOLUÇÃO -->
+      <section id="page-traits" class="tab-page hidden space-y-6 print-show-all">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 doc-section space-y-3.5">
+            <div class="sec-tag">ARQUÉTIPO &amp; PROGRESSÃO</div>
+            <div id="archetype-ability-box" class="pd-well p-3.5 text-xs ink leading-relaxed"></div>
+            <div class="pt-3 border-t hairline flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-baseline gap-2">
+                <span class="text-xs ink-dim">Evolução</span>
+                <span id="evo-points-val" class="font-display text-3xl font-bold ink">0</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btn-evo-minus" class="pd-btn w-8 h-8 text-sm flex items-center justify-center">-</button>
+                <button id="btn-evo-plus" class="pd-btn w-8 h-8 text-sm flex items-center justify-center">+</button>
+                <button id="btn-open-evo" class="pd-btn-primary px-3.5 py-1.5 text-xs">Evoluir (3)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 doc-section space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="sec-tag flex items-center gap-2"><span class="inline-flex items-center justify-center w-4 h-4 rounded bg-red-600/20 border border-red-500/40 text-red-400 font-bold text-[10px]">+</span><span>DESCANSO, CONDIÇÕES &amp; FERIMENTOS</span></div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="btn-rest-alerta-cond" class="pd-btn text-xs px-2.5 py-1">Alerta (-Cond.)</button>
+                <button id="btn-rest-alerta-panic" class="pd-btn text-xs px-2.5 py-1">Alerta (-Pânico)</button>
+                <button id="btn-rest-seguro" class="pd-btn-primary text-xs px-3 py-1">Descanso Seguro</button>
+              </div>
+            </div>
+            <div id="conditions-checklist" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+            <div class="pt-3 border-t hairline space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="sec-tag">FERIMENTOS SEVEROS</span>
+                <button id="btn-roll-severe-injury" class="pd-btn-danger text-xs px-3 py-1">Rolar (1d6)</button>
+              </div>
+              <div id="severe-injuries-list" class="space-y-1.5 text-xs"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="doc-section space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b hairline">
+            <div>
+              <div class="sec-tag">TRAÇOS &amp; CARACTERÍSTICAS</div>
+              <h2 class="font-display text-3xl font-bold uppercase ink">Traços</h2>
+            </div>
+            <span id="traits-balance-badge" class="font-mono text-xs font-bold px-3 py-1 badge-ok">Saldo: +2 (0/4)</span>
+          </div>
+
+          <div class="space-y-3">
+            <div class="inline-flex p-1 pd-well gap-1">
+              <button id="trait-mode-creation-btn" class="pd-btn px-3 py-1 text-xs pill-active border-0">De Criação</button>
+              <button id="trait-mode-narrative-btn" class="pd-btn px-3 py-1 text-xs border-0 bg-transparent">Narrativo</button>
+            </div>
+            <div id="trait-add-creation-row" class="flex gap-2">
+              <select id="select-creation-trait" class="pd-input flex-1 px-3 py-2 text-xs"></select>
+              <button id="btn-add-creation-trait" class="pd-btn-primary text-xs px-4 py-2">+ Adicionar</button>
+            </div>
+            <div id="trait-add-narrative-row" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input id="narrative-trait-name" type="text" class="pd-input sm:col-span-4 px-3 py-2 text-xs" placeholder="Nome do traço narrativo" />
+              <input id="narrative-trait-desc" type="text" class="pd-input sm:col-span-6 px-3 py-2 text-xs" placeholder="Efeito / origem narrativa" />
+              <button id="btn-add-narrative-trait" class="pd-btn-primary sm:col-span-2 text-xs px-3 py-2">+ Registrar</button>
+            </div>
+          </div>
+
+          <div id="unified-traits-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div class="doc-section space-y-2.5">
+          <div class="flex items-end gap-2">
+            <span class="sec-tag shrink-0">DIÁRIO DE CAMPO</span>
+            <span class="doc-dotted-line"></span>
+          </div>
+          <textarea id="char-notes" rows="4" class="pd-input w-full px-3 py-2 text-sm" placeholder="Histórico, cicatrizes, contatos, objetivos..."></textarea>
+        </div>
+      </section>
+      </article>
+    </div>
+
+    <!-- ==================== VIEW 3: PAINEL DO MESTRE ==================== -->
+    <section id="page-4" class="hidden space-y-6">
+      <div class="library-desk-head pb-4 border-b border-[#ebd4ac]/20">
+        <div class="sec-tag">CONTROLE DE MESA</div>
+        <h2 class="font-display text-3xl sm:text-4xl uppercase ink">Painel do Mestre</h2>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 pd-panel p-5 space-y-3">
+          <div class="sec-tag">CAMPANHA NA NUVEM</div>
+          <div class="flex gap-2">
+            <input id="camp-create-name" type="text" class="pd-input flex-1 px-3 py-2 text-xs" placeholder="Nome da campanha" />
+            <button id="btn-create-campaign" class="pd-btn-primary text-xs px-3.5 py-2">Criar</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="camp-join-code" type="text" class="pd-input flex-1 px-3 py-2 text-xs font-mono uppercase" placeholder="Código (ex: PD4F8A)" />
+            <button id="btn-join-campaign" class="pd-btn text-xs px-3.5 py-2">Entrar</button>
+          </div>
+          <div id="active-campaign-box" class="pd-well p-3 text-xs ink-dim">Nenhuma campanha conectada.</div>
+        </div>
+
+        <div class="lg:col-span-4 pd-panel p-5 space-y-3">
+          <div class="sec-tag">ESTILO DE APOCALIPSE</div>
+          <select id="apocalypse-style-select" class="pd-input w-full px-3 py-2 text-xs"></select>
+          <p id="apocalypse-style-desc" class="pd-well p-3 text-xs ink leading-relaxed"></p>
+        </div>
+
+        <div class="lg:col-span-3 pd-panel p-5 space-y-3 flex flex-col justify-between">
+          <div>
+            <div class="sec-tag accent">BARULHO (1d6)</div>
+            <p class="text-xs ink-dim mt-1">1–2 Silencioso · 3–4 Atenção · 5–6 Horda</p>
+          </div>
+          <button id="btn-roll-noise" class="pd-btn-danger w-full py-2.5 text-xs">Rolar Barulho (1d6)</button>
+          <div id="noise-roll-result" class="pd-well p-2.5 text-center font-mono text-xs font-bold ink">—</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 pd-panel p-5 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="sec-tag">ASSENTAMENTO</div>
+            <button id="btn-roll-settlement-event" class="pd-btn text-xs px-3 py-1.5">Evento (1d10)</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="settle-name" type="text" class="pd-input px-3 py-2 text-xs" placeholder="Nome do assentamento" />
+            <select id="settle-size" class="pd-input px-3 py-2 text-xs"></select>
+            <select id="settle-location" class="pd-input px-3 py-2 text-xs"></select>
+          </div>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+            <div class="pd-well p-2"><div class="sec-tag">Pop</div><input id="settle-pop" type="number" class="pd-input w-full mt-1 px-1 py-1 text-xs text-center font-mono" value="8" /></div>
+            <div class="pd-well p-2"><div class="sec-tag">Seg</div><input id="settle-sec" type="number" class="pd-input w-full mt-1 px-1 py-1 text-xs text-center font-mono" value="3" /></div>
+            <div class="pd-well p-2"><div class="sec-tag">Mor</div><input id="settle-moral" type="number" class="pd-input w-full mt-1 px-1 py-1 text-xs text-center font-mono" value="3" /></div>
+            <div class="pd-well p-2"><div class="sec-tag">Sup</div><input id="settle-sup" type="number" class="pd-input w-full mt-1 px-1 py-1 text-xs text-center font-mono" value="6" /></div>
+            <div class="pd-well p-2"><div class="sec-tag">Mat</div><input id="settle-mat" type="number" class="pd-input w-full mt-1 px-1 py-1 text-xs text-center font-mono" value="4" /></div>
+            <div class="pd-well p-2"><div class="sec-tag">Comb</div><input id="settle-fuel" type="number" class="pd-input w-full mt-1 px-1 py-1 text-xs text-center font-mono" value="2" /></div>
+          </div>
+          <div id="settle-improvements-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          <div id="settlement-event-output" class="hidden pd-well p-3 text-xs font-medium ochre"></div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-5">
+          <div class="pd-panel p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="sec-tag">ESTRADA (1d12)</div>
+              <button id="btn-roll-road-event" class="pd-btn-primary text-xs px-3 py-1.5">Evento 1d12</button>
+            </div>
+            <div id="road-event-output" class="pd-well p-3 text-xs ink">Clique para rolar na tabela 1d12.</div>
+          </div>
+
+          <div class="pd-panel p-5 space-y-3">
+            <div class="sec-tag">RELAÇÕES (NPCS / FACÇÕES)</div>
+            <div class="flex gap-2">
+              <input id="npc-name-input" type="text" class="pd-input flex-1 px-3 py-2 text-xs" placeholder="Nome do NPC ou Facção" />
+              <select id="npc-stage-input" class="pd-input px-2 py-2 text-xs"></select>
+              <button id="btn-add-npc" class="pd-btn text-xs px-3 py-2">+</button>
+            </div>
+            <div id="npc-relations-list" class="space-y-2 max-h-56 overflow-y-auto scroll-thin"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pd-panel p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="sec-tag accent">AMEAÇAS &amp; BESTIÁRIO (PV / PP)</div>
+          <div class="flex flex-wrap gap-2">
+            <select id="bestiary-preset-select" class="pd-input px-3 py-2 text-xs"></select>
+            <button id="btn-spawn-preset" class="pd-btn-primary text-xs px-3.5 py-2">+ Invocar</button>
+          </div>
+        </div>
+        <div class="pd-well p-3.5 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="threat-custom-name" type="text" class="pd-input px-3 py-2 text-xs" placeholder="Nome da ameaça" />
+            <select id="threat-chassis-select" class="pd-input px-3 py-2 text-xs"></select>
+            <select id="threat-profile-select" class="pd-input px-3 py-2 text-xs"></select>
+            <button id="btn-spawn-custom-threat" class="pd-btn text-xs px-3 py-2">+ Criar</button>
+          </div>
+          <div id="threat-traits-picker" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto scroll-thin pt-1"></div>
+        </div>
+        <div id="active-threats-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAIS ==================== -->
+
+  <div id="modal-catalog" class="fixed inset-0 z-50 hidden pd-modal-backdrop flex items-center justify-center p-4">
+    <div class="pd-panel max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b hairline">
+        <div>
+          <div class="sec-tag">SUPRIMENTOS &amp; ARMAS</div>
+          <h3 class="font-display text-2xl font-bold uppercase ink">Adicionar ao Arsenal</h3>
+        </div>
+        <button class="modal-close pd-btn w-8 h-8 text-xs flex items-center justify-center">✕</button>
+      </div>
+      <div class="inline-flex p-1 pd-well gap-1 self-start">
+        <button id="cat-tab-catalog" class="pd-btn px-3 py-1 text-xs pill-active border-0">Catálogo</button>
+        <button id="cat-tab-custom" class="pd-btn px-3 py-1 text-xs border-0 bg-transparent">Item Customizado</button>
+      </div>
+      <div id="cat-panel-catalog" class="flex-1 flex flex-col gap-3 min-h-0">
+        <input id="catalog-search-input" type="text" class="pd-input w-full px-3.5 py-2 text-sm" placeholder="Buscar arma, proteção, suprimento..." />
+        <div id="catalog-cat-pills" class="flex flex-wrap gap-1.5">
+          <button class="pd-btn px-2.5 py-1 text-xs cat-filter-pill pill-active" data-cat="all">Todos</button>
+          <button class="pd-btn px-2.5 py-1 text-xs cat-filter-pill" data-cat="Arma Branca">Brancas</button>
+          <button class="pd-btn px-2.5 py-1 text-xs cat-filter-pill" data-cat="Arma à Distância">Fogo</button>
+          <button class="pd-btn px-2.5 py-1 text-xs cat-filter-pill" data-cat="Proteção">Proteções</button>
+          <button class="pd-btn px-2.5 py-1 text-xs cat-filter-pill" data-cat="Suprimento">Suprimentos</button>
+          <button class="pd-btn px-2.5 py-1 text-xs cat-filter-pill" data-cat="Munição">Munições</button>
+          <button class="pd-btn px-2.5 py-1 text-xs cat-filter-pill" data-cat="Equipamento">Equipamentos</button>
+        </div>
+        <div id="catalog-items-list" class="overflow-y-auto scroll-thin flex-1 space-y-2 pr-1"></div>
+      </div>
+      <div id="cat-panel-custom" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs ink-dim mb-1">Nome do item</label>
+          <input id="custom-item-name" type="text" class="pd-input w-full px-3 py-2 text-sm" placeholder="Ex: Rádio Comunicador Militar" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs ink-dim mb-1">Slots</label>
+            <input id="custom-item-slots" type="number" step="0.1" min="0" value="1" class="pd-input w-full px-3 py-2 text-sm font-mono" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs ink-dim mb-1">Propriedades / notas</label>
+            <input id="custom-item-prop" type="text" class="pd-input w-full px-3 py-2 text-sm" placeholder="Alcance, usos, efeitos..." />
+          </div>
+        </div>
+        <button id="btn-add-custom-item" class="pd-btn-primary w-full py-2.5 text-sm">+ Adicionar Item Customizado</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-creator" class="fixed inset-0 z-50 hidden pd-modal-backdrop flex items-center justify-center p-4">
+    <div class="pd-panel max-w-3xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b hairline">
+        <div>
+          <div class="sec-tag">NOVO SOBREVIVENTE</div>
+          <h3 class="font-display text-2xl font-bold uppercase ink">Criar Personagem — <span id="creator-step-title" class="ink-dim">Etapa 1/4</span></h3>
+        </div>
+        <button class="modal-close pd-btn w-8 h-8 text-xs flex items-center justify-center">✕</button>
+      </div>
+      <div id="creator-body" class="overflow-y-auto scroll-thin flex-1 space-y-4 pr-1"></div>
+      <div class="flex items-center justify-between pt-3 border-t hairline">
+        <button id="btn-creator-prev" class="pd-btn px-4 py-2 text-xs">← Voltar</button>
+        <div class="flex gap-2">
+          <button id="btn-creator-next" class="pd-btn-primary px-4 py-2 text-xs">Próxima →</button>
+          <button id="btn-creator-finish" class="hidden pd-btn-primary px-5 py-2 text-xs">Criar e Abrir Ficha</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POP-UP DE ROLAGEM -->
+  <div id="modal-roll-result" class="fixed inset-0 z-50 hidden pd-modal-backdrop flex items-center justify-center p-4">
+    <div class="pd-panel max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b hairline">
+        <div>
+          <div class="sec-tag">RESULTADO</div>
+          <h3 id="roll-popup-title" class="font-display text-2xl font-bold uppercase ink">Teste</h3>
+        </div>
+        <button class="modal-close pd-btn w-8 h-8 text-xs flex items-center justify-center">✕</button>
+      </div>
+      <div id="live-roll-output" class="roll-ink-tray p-4 min-h-[132px] flex flex-col justify-center"></div>
+      <div id="roll-history-bar" class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono ink-dim"></div>
+      <div class="flex items-center justify-between gap-2 pt-3 border-t hairline">
+        <button id="btn-reroll-last" class="pd-btn px-3.5 py-2 text-xs">Rolar novamente</button>
+        <button class="modal-close pd-btn-primary px-5 py-2 text-xs">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-roller" class="fixed inset-0 z-50 hidden pd-modal-backdrop flex items-center justify-center p-4">
+    <div class="pd-panel max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b hairline">
+        <h3 class="font-display text-2xl font-bold uppercase ink">Rolador Livre</h3>
+        <button class="modal-close pd-btn w-8 h-8 text-xs flex items-center justify-center">✕</button>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <button class="quick-die pd-btn py-2.5 text-xs font-mono die-d4" data-die="4">1d4</button>
+        <button class="quick-die pd-btn py-2.5 text-xs font-mono die-d6" data-die="6">1d6</button>
+        <button class="quick-die pd-btn py-2.5 text-xs font-mono die-d8" data-die="8">1d8</button>
+        <button class="quick-die pd-btn py-2.5 text-xs font-mono die-d10" data-die="10">1d10</button>
+        <button class="quick-die pd-btn py-2.5 text-xs font-mono die-d12" data-die="12">1d12</button>
+        <button class="quick-die pd-btn py-2.5 text-xs font-mono" data-die="20">1d20</button>
+      </div>
+      <div id="quick-die-result" class="pd-well p-5 text-center font-display text-3xl font-bold ink">Escolha um dado</div>
+    </div>
+  </div>
+
+  <div id="modal-evo" class="fixed inset-0 z-50 hidden pd-modal-backdrop flex items-center justify-center p-4">
+    <div class="pd-panel max-w-lg w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b hairline">
+        <h3 class="font-display text-2xl font-bold uppercase ink">Gastar 3 Pontos de Evolução</h3>
+        <button class="modal-close pd-btn w-8 h-8 text-xs flex items-center justify-center">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block ink-dim mb-1">Tipo de evolução</label>
+          <select id="evo-type-select" class="pd-input w-full px-3 py-2 text-xs">
+            <option value="attr">Aumentar 1 Atributo (+1 passo, máx. d12)</option>
+            <option value="skill">Aumentar 1 Perícia (+1 passo) ou Aprender nova em d6</option>
+            <option value="trait">Adquirir 1 Traço Positivo</option>
+          </select>
+        </div>
+        <div>
+          <label class="block ink-dim mb-1">Alvo</label>
+          <select id="evo-target-select" class="pd-input w-full px-3 py-2 text-xs"></select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t hairline">
+        <button class="modal-close pd-btn px-3.5 py-2 text-xs">Cancelar</button>
+        <button id="btn-confirm-evo" class="pd-btn-primary px-4 py-2 text-xs">Confirmar (-3 pts)</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

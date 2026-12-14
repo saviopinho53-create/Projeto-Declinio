@@ -1,0 +1,678 @@
+/* ============================================================================
+   PROJETO: DECLÍNIO — v23.0 (DOSSIÊ SOBRE A MESA — FOLHA INCLINADA & ABAS)
+   Inspirado em documento oficial impresso sobre uma mesa escura sob abajur:
+     · Mesa escura com iluminação quente direcional (vinheta profunda nas bordas)
+     · Folha envelhecida ligeiramente torta (-1.15deg) sobre segunda folha deslocada
+     · Abas físicas de arquivo saindo pela lateral esquerda da folha no desktop
+     · Tipografia datilografada (Special Elite), linhas pontilhadas, zero "caixinhas de site"
+     · Dados Cromáticos d4–d12 em selos de tinta escura (contraste máximo sobre o papel)
+   ============================================================================ */
+
+:root {
+  /* Mesa escura & iluminação de abajur */
+  --desk-bg:       #0c0806;
+  --paper-light:   #ebd4ac;
+  --paper-mid:     #dfbe8c;
+  --paper-edge:    #c19660;
+  --paper-well:    rgba(42, 27, 15, 0.08);
+  --paper-card:    rgba(255, 245, 224, 0.42);
+
+  /* Tinta de impressão / máquina de escrever */
+  --ink:           #1a120c;
+  --ink-dim:       #473424;
+  --ink-mute:      #755a42;
+  --line:          rgba(26, 18, 12, 0.22);
+  --line-strong:   rgba(26, 18, 12, 0.55);
+
+  /* Carimbos vitais em tinta */
+  --cond:          #9f1c1c;
+  --panic:         #b45309;
+  --ok:            #245c38;
+
+  /* Dados Cromáticos d4–d12 (aprovados — aplicados sobre selo de tinta escura) */
+  --d4:            #f1f5f9;
+  --d6:            #facc15;
+  --d8:            #fb923c;
+  --d10:           #ef4444;
+  --d12:           #c084fc;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+  background-color: var(--desk-bg);
+  /* Mesa de madeira escura sob luz quente de abajur */
+  background-image:
+    radial-gradient(ellipse 68% 58% at 52% 28%, rgba(168, 118, 64, 0.24) 0%, rgba(40, 24, 14, 0.55) 48%, rgba(8, 5, 4, 0.96) 100%),
+    repeating-linear-gradient(92deg, rgba(255, 215, 165, 0.015) 0 2px, transparent 2px 14px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 6px);
+  background-attachment: fixed;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: 'Special Elite', 'Courier New', monospace;
+  letter-spacing: 0.04em;
+  font-weight: 400 !important;
+}
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+
+.ink      { color: var(--ink); }
+.ink-dim  { color: var(--ink-dim); }
+.ink-mute { color: var(--ink-mute); }
+.accent   { color: var(--cond); }
+.ochre    { color: var(--panic); }
+.pine     { color: var(--ok); }
+.hairline { border-color: var(--line); }
+
+/* Textura sutil de fibra de papel / grão fotográfico */
+.film-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.045;
+  mix-blend-mode: multiply;
+}
+
+/* ==================== BARRA SUPERIOR DISCRETA SOBRE A MESA ==================== */
+.top-header {
+  background: rgba(12, 8, 6, 0.88);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(235, 212, 172, 0.16);
+  color: #ebd4ac;
+}
+.top-header .ink { color: #f0dec0; }
+.top-header .ink-dim { color: #b89b74; }
+.top-header .ink-mute { color: #8c7252; }
+.top-header .pd-btn {
+  background: rgba(235, 212, 172, 0.09);
+  border-color: rgba(235, 212, 172, 0.25);
+  color: #f0dec0;
+  box-shadow: none;
+}
+.top-header .pd-btn:hover {
+  background: rgba(235, 212, 172, 0.2);
+  border-color: #ebd4ac;
+}
+
+/* ==================== PALCO DA MESA & FOLHA INCLINADA ==================== */
+.desk-sheet-stage {
+  position: relative;
+  margin: 0.5rem auto 2.5rem;
+}
+
+/* Segunda folha deslocada por baixo (efeito pilha de documentos da referência) */
+.paper-underlay {
+  display: none;
+}
+@media (min-width: 900px) {
+  .desk-sheet-stage {
+    padding-left: 3.4rem;
+  }
+  .paper-underlay {
+    display: block;
+    position: absolute;
+    inset: 4px -10px -8px 46px;
+    background: linear-gradient(155deg, #d7b786 0%, #b48a55 100%);
+    border: 1px solid rgba(26, 18, 12, 0.35);
+    box-shadow: 0 24px 55px rgba(0, 0, 0, 0.78);
+    transform: rotate(1.35deg);
+    pointer-events: none;
+    z-index: 1;
+  }
+}
+
+/* A FOLHA PRINCIPAL ENVELHECIDA E LEVEMENTE TORTA */
+.paper-sheet {
+  position: relative;
+  z-index: 5;
+  background-color: var(--paper-mid);
+  background-image:
+    radial-gradient(ellipse 85% 60% at 52% 24%, rgba(255, 246, 224, 0.62) 0%, transparent 65%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 52%, rgba(92, 58, 26, 0.34) 100%),
+    linear-gradient(170deg, #ecd5ad 0%, #dfc08d 52%, #c99f68 100%);
+  border: 1px solid rgba(26, 18, 12, 0.42);
+  box-shadow:
+    0 28px 65px rgba(0, 0, 0, 0.82),
+    0 6px 18px rgba(0, 0, 0, 0.48),
+    inset 0 0 60px rgba(102, 66, 28, 0.22);
+  color: var(--ink);
+  transition: transform 0.25s ease;
+}
+@media (min-width: 900px) {
+  .paper-sheet {
+    transform: rotate(-1.05deg);
+  }
+}
+
+/* Folha azulada de anotação saindo por baixo na esquerda (homenagem direta à referência) */
+.desk-blue-slip {
+  display: none;
+}
+@media (min-width: 900px) {
+  .desk-blue-slip {
+    display: block;
+    position: absolute;
+    left: 2px;
+    bottom: 90px;
+    width: 78px;
+    height: 150px;
+    background: linear-gradient(165deg, #88a4b8 0%, #5e788a 100%);
+    border: 1px solid rgba(20, 30, 38, 0.45);
+    box-shadow: -4px 10px 24px rgba(0, 0, 0, 0.65);
+    transform: rotate(-6deg);
+    z-index: 2;
+    pointer-events: none;
+    padding: 8px 6px;
+    color: rgba(15, 23, 30, 0.65);
+    font-family: 'Special Elite', monospace;
+    font-size: 7px;
+    line-height: 1.35;
+    overflow: hidden;
+  }
+}
+
+/* ==================== ABAS FÍSICAS SAINDO DA LATERAL DA FOLHA ==================== */
+.sheet-tabs-shell {
+  background: rgba(12, 8, 6, 0.96);
+  border-top: 1px solid rgba(235, 212, 172, 0.24);
+}
+.nav-pill {
+  flex: 1;
+  font-family: 'Special Elite', monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.45rem 0.75rem;
+  border-radius: 2px;
+  color: #cbb089;
+  background: transparent;
+  border: 1px solid rgba(235, 212, 172, 0.18);
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  cursor: pointer;
+}
+.nav-pill:hover {
+  color: #f6e7cb;
+  border-color: #ebd4ac;
+}
+.nav-pill.active {
+  background: #e9cf9f;
+  color: #1a120c;
+  border-color: #1a120c;
+  font-weight: 700;
+}
+
+/* No desktop, abas físicas de papel saindo pela borda esquerda da folha! */
+@media (min-width: 900px) {
+  .desk-side-tabs {
+    position: absolute;
+    left: -2px;
+    top: 86px;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 68px;
+  }
+  .desk-side-tab {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    background: linear-gradient(90deg, #b89464 0%, #d8ba8a 100%);
+    color: #291c12;
+    border: 1px solid rgba(26, 18, 12, 0.45);
+    border-left: none;
+    border-radius: 0 4px 4px 0;
+    padding: 14px 10px 14px 8px;
+    font-family: 'Special Elite', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    box-shadow: 4px 6px 14px rgba(0, 0, 0, 0.6);
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease, padding 0.15s ease;
+    text-align: center;
+  }
+  .desk-side-tab:hover {
+    transform: rotate(180deg) translateX(5px);
+    background: linear-gradient(90deg, #d6b685 0%, #ecd4ab 100%);
+  }
+  .desk-side-tab.active {
+    background: linear-gradient(90deg, #e5c998 0%, #f3e0bb 100%);
+    color: #120c07;
+    font-weight: 700;
+    padding-right: 15px;
+    box-shadow: 6px 8px 18px rgba(0, 0, 0, 0.72);
+    z-index: 6;
+  }
+}
+
+/* ==================== LINHAS PONTILHADAS & SEÇÕES DE DOCUMENTO ==================== */
+.doc-dotted-line {
+  flex: 1;
+  border-bottom: 2px dotted rgba(26, 18, 12, 0.52);
+  margin-bottom: 5px;
+}
+
+.doc-section {
+  padding-top: 1.25rem;
+  border-top: 1.5px solid rgba(26, 18, 12, 0.24);
+}
+
+/* Painéis em modais e Painel do Mestre (folha de papel envelhecido) */
+.pd-panel {
+  background: linear-gradient(168deg, #ecd5ad 0%, #dec08d 55%, #cba26b 100%);
+  border: 1.5px solid rgba(26, 18, 12, 0.5);
+  border-radius: 2px;
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.8), inset 0 0 40px rgba(98, 62, 26, 0.18);
+  color: var(--ink);
+}
+
+.pd-well {
+  background: var(--paper-well);
+  border: 1px dashed rgba(26, 18, 12, 0.34);
+  border-radius: 2px;
+}
+
+.pd-card {
+  background: var(--paper-card);
+  border: 1px solid rgba(26, 18, 12, 0.28);
+  border-radius: 2px;
+  box-shadow: 1px 2px 0 rgba(26, 18, 12, 0.14);
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.pd-card-hover:hover {
+  border-color: var(--ink) !important;
+  background: rgba(255, 249, 235, 0.68);
+  transform: translateY(-1px);
+}
+
+/* ==================== BIBLIOTECA: PILHA DE DOSSIÊS NA MESA ==================== */
+.library-desk-head {
+  color: #f0dec0;
+}
+.library-desk-head .ink { color: #f4e4c7; }
+.library-desk-head .ink-dim { color: #c4a780; }
+.library-desk-head .sec-tag { color: #c4a780; }
+.library-desk-head .pd-input {
+  background: rgba(24, 16, 11, 0.82);
+  border-color: rgba(235, 212, 172, 0.28);
+  color: #f4e4c7;
+}
+.library-desk-head .pd-input::placeholder { color: #8c7252; }
+.library-desk-head select.pd-input option { background: #1a110b; color: #f4e4c7; }
+.library-desk-head .pd-btn {
+  background: rgba(235, 212, 172, 0.1);
+  border-color: rgba(235, 212, 172, 0.28);
+  color: #f4e4c7;
+}
+.library-desk-head .pd-btn:hover { background: rgba(235, 212, 172, 0.2); }
+.library-desk-head .pd-btn-primary {
+  background: #ebd4ac;
+  border-color: #ebd4ac;
+  color: #160e08;
+}
+.library-desk-head .pd-btn-primary:hover { background: #f8ebd2; }
+
+/* Cada cartão da Biblioteca é uma ficha de papel inclinada sobre a mesa */
+.dossier-strip {
+  position: relative;
+  background: linear-gradient(165deg, #edd6af 0%, #dec08e 58%, #c79d66 100%);
+  border: 1px solid rgba(26, 18, 12, 0.45);
+  border-radius: 2px;
+  color: var(--ink);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.72), inset 0 0 36px rgba(98, 62, 26, 0.16);
+  transform: rotate(-0.7deg);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  overflow: hidden;
+}
+.dossier-strip:nth-child(even) { transform: rotate(0.65deg); }
+.dossier-strip:hover {
+  transform: rotate(0deg) translateY(-3px);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.85);
+}
+.dossier-strip.status-dying  { border-top: 4px solid var(--cond); }
+.dossier-strip.status-crisis { border-top: 4px solid var(--panic); }
+
+.dossier-stamp-bar {
+  border-bottom: 1.5px dotted rgba(26, 18, 12, 0.45);
+  font-family: 'Special Elite', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+.dossier-footer {
+  background: rgba(26, 18, 12, 0.08);
+  border-top: 1px dashed rgba(26, 18, 12, 0.35);
+}
+
+/* ==================== ETIQUETAS & INPUTS DE DOCUMENTO ==================== */
+.sec-tag {
+  font-family: 'Special Elite', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.pd-input {
+  background: rgba(255, 248, 232, 0.45);
+  border: none;
+  border-bottom: 1.5px solid rgba(26, 18, 12, 0.48);
+  border-radius: 1px 1px 0 0;
+  color: var(--ink);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.pd-input:focus {
+  outline: none;
+  border-bottom-color: var(--ink);
+  background: rgba(255, 250, 238, 0.78);
+}
+.pd-input::placeholder { color: var(--ink-mute); }
+select.pd-input option { background: #ead3aa; color: #1a120c; }
+
+.hero-input {
+  background: transparent;
+  border: none;
+  border-bottom: 2px dotted rgba(26, 18, 12, 0.58);
+  border-radius: 0;
+  color: var(--ink);
+}
+.hero-input:focus {
+  outline: none;
+  border-bottom-style: solid;
+  border-bottom-color: var(--ink);
+}
+
+/* ==================== BOTÕES DE CARIMBO / TINTA ==================== */
+.pd-btn {
+  background: rgba(255, 247, 230, 0.45);
+  border: 1.5px solid rgba(26, 18, 12, 0.45);
+  border-radius: 2px;
+  color: var(--ink);
+  font-weight: 700;
+  transition: all 0.12s ease;
+  cursor: pointer;
+}
+.pd-btn:hover {
+  background: rgba(26, 18, 12, 0.12);
+  border-color: var(--ink);
+}
+.pd-btn:active { transform: translateY(1px); }
+
+.pd-btn-primary {
+  background: #1c140e;
+  border: 1.5px solid #1c140e;
+  border-radius: 2px;
+  color: #f3e2c2;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  transition: all 0.12s ease;
+  cursor: pointer;
+}
+.pd-btn-primary:hover {
+  background: #332418;
+  border-color: #332418;
+}
+.pd-btn-primary:active { transform: translateY(1px); }
+
+.pd-btn-danger {
+  background: var(--cond);
+  border: 1.5px solid #6e1111;
+  border-radius: 2px;
+  color: #fff6ec;
+  font-weight: 700;
+  transition: all 0.12s ease;
+  cursor: pointer;
+}
+.pd-btn-danger:hover { filter: brightness(1.1); }
+
+.pill-active {
+  background: #1c140e !important;
+  color: #f3e2c2 !important;
+  border-color: #1c140e !important;
+}
+
+/* ==================== MENU POPOVER ==================== */
+.pd-menu-popover {
+  background: #1a120c;
+  border: 1px solid rgba(235, 212, 172, 0.32);
+  border-radius: 3px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.82);
+  color: #f0dec0;
+}
+.pd-menu-popover .hairline { border-color: rgba(235, 212, 172, 0.16); }
+.pd-menu-item {
+  width: 100%;
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  border-radius: 2px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #f0dec0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background 0.12s ease;
+  cursor: pointer;
+}
+.pd-menu-item:hover { background: rgba(235, 212, 172, 0.14); }
+
+/* ==================== DADOS CROMÁTICOS (SELOS DE TINTA ESCURA SOBRE PAPEL) ==================== */
+.die-d4 {
+  color: #f1f5f9 !important;
+  border-color: #f1f5f9 !important;
+  background: #1d1611 !important;
+}
+.die-d6 {
+  color: #facc15 !important;
+  border-color: #eab308 !important;
+  background: #1d1611 !important;
+}
+.die-d8 {
+  color: #fb923c !important;
+  border-color: #f97316 !important;
+  background: #1d1611 !important;
+}
+.die-d10 {
+  color: #f87171 !important;
+  border-color: #ef4444 !important;
+  background: #1d1611 !important;
+}
+.die-d12 {
+  color: #d8b4fe !important;
+  border-color: #c084fc !important;
+  background: #1d1611 !important;
+}
+
+.die-dot-d4  { background: #f1f5f9; border: 1px solid #1a120c; }
+.die-dot-d6  { background: #eab308; border: 1px solid #1a120c; }
+.die-dot-d8  { background: #ea580c; border: 1px solid #1a120c; }
+.die-dot-d10 { background: #dc2626; border: 1px solid #1a120c; }
+.die-dot-d12 { background: #9333ea; border: 1px solid #1a120c; }
+
+/* Bandeja escura de dados dentro do pop-up de rolagem */
+.roll-ink-tray {
+  background: #18110c;
+  border: 2px solid #1a120c;
+  border-radius: 3px;
+  color: #f3e2c2;
+  box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.72);
+}
+.roll-ink-tray .ink { color: #f3e2c2; }
+.roll-ink-tray .ink-dim { color: #b89b74; }
+.roll-ink-tray .ink-mute { color: #7a6347; }
+.roll-ink-tray .sec-tag { color: #b89b74; }
+.roll-ink-tray .pd-well {
+  background: rgba(255, 245, 224, 0.07);
+  border-color: rgba(235, 212, 172, 0.22);
+}
+
+.die-svg-wrap {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+@keyframes dieSlam {
+  0%   { opacity: 0; transform: scale(1.18) rotate(-5deg); }
+  70%  { opacity: 1; transform: scale(0.96) rotate(1deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+.die-slam { animation: dieSlam 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+/* ==================== QUADRADINHOS DE CANETA (CONDIÇÃO & PÂNICO) ==================== */
+.pip-box {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  border: 1.5px solid rgba(26, 18, 12, 0.55);
+  border-radius: 2px;
+  background: rgba(255, 248, 232, 0.45);
+  color: var(--ink-dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 800;
+  transition: all 0.12s ease;
+  cursor: pointer;
+}
+.pip-box:hover {
+  border-color: var(--ink);
+  background: rgba(26, 18, 12, 0.1);
+}
+.cond-filled,
+.pip-cond-filled {
+  background: var(--cond) !important;
+  border-color: #6e1111 !important;
+  color: #fff6ec !important;
+}
+.panic-filled,
+.pip-panic-filled {
+  background: var(--panic) !important;
+  border-color: #78350f !important;
+  color: #fff6ec !important;
+}
+
+.cond-checkbox {
+  accent-color: var(--cond);
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+
+/* ==================== CARIMBOS / BADGES ==================== */
+.badge-neutral {
+  background: rgba(26, 18, 12, 0.1);
+  border: 1px solid rgba(26, 18, 12, 0.28);
+  color: var(--ink);
+  border-radius: 2px;
+}
+#library-count {
+  background: #ebd4ac;
+  border-color: #ebd4ac;
+  color: #1a120c;
+}
+.badge-ok {
+  background: rgba(36, 92, 56, 0.14);
+  border: 1px solid rgba(36, 92, 56, 0.45);
+  color: #174528;
+  border-radius: 2px;
+}
+.badge-warn {
+  background: rgba(180, 83, 9, 0.16);
+  border: 1px solid rgba(180, 83, 9, 0.5);
+  color: #78350f;
+  border-radius: 2px;
+}
+.badge-danger {
+  background: rgba(159, 28, 28, 0.16);
+  border: 1px solid rgba(159, 28, 28, 0.52);
+  color: #7f1d1d;
+  border-radius: 2px;
+}
+
+/* ==================== BARRAS ==================== */
+.mini-bar-track {
+  background: rgba(26, 18, 12, 0.15);
+  border: 1px solid rgba(26, 18, 12, 0.35);
+  border-radius: 1px;
+  overflow: hidden;
+  height: 7px;
+}
+.mini-bar-fill-cond  { background: var(--cond);  height: 100%; transition: width 0.2s ease; }
+.mini-bar-fill-panic { background: var(--panic); height: 100%; transition: width 0.2s ease; }
+.mini-bar-fill-slots { background: #1c140e;      height: 100%; transition: width 0.2s ease; }
+
+/* ==================== MODAIS ==================== */
+.pd-modal-backdrop {
+  background: rgba(8, 5, 4, 0.84);
+  backdrop-filter: blur(4px);
+}
+
+.scroll-thin::-webkit-scrollbar { width: 5px; height: 5px; }
+.scroll-thin::-webkit-scrollbar-track { background: transparent; }
+.scroll-thin::-webkit-scrollbar-thumb { background: rgba(26, 18, 12, 0.28); border-radius: 2px; }
+
+@media (max-width: 899px) { body { padding-bottom: 4.75rem; } }
+
+
+/* Manchas de sangue seco embebidas no papel */
+.paper-blood-top {
+  position: absolute;
+  right: -24px;
+  top: 64px;
+  width: 220px;
+  height: 220px;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: multiply;
+  opacity: 0.92;
+}
+.paper-blood-stain {
+  position: absolute;
+  right: -22px;
+  bottom: -20px;
+  width: 250px;
+  height: 250px;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: multiply;
+  opacity: 0.95;
+}
+.paper-blood-smudge {
+  position: absolute;
+  left: -18px;
+  top: 210px;
+  width: 120px;
+  height: 120px;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: multiply;
+  opacity: 0.88;
+}
+.paper-sheet > :not(.paper-blood-top):not(.paper-blood-stain):not(.paper-blood-smudge) {
+  position: relative;
+  z-index: 2;
+}
+
+@media print {
+  body { background: #ffffff !important; padding-bottom: 0 !important; }
+  .no-print, .film-grain, .paper-underlay, .desk-blue-slip, .desk-side-tabs { display: none !important; }
+  .paper-sheet { transform: none !important; background: #ffffff !important; box-shadow: none !important; border: none !important; }
+  .print-show-all { display: block !important; }
+}

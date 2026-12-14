@@ -1,0 +1,18 @@
+{
+  "name": "PROJETO: DECLÍNIO — Sobreviventes",
+  "short_name": "Projeto: Declínio",
+  "description": "Criador de personagens, ficha interativa com Barras de Condição/Pânico, economia de 3 ações e subsistemas para Projeto: Declínio.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0c0806",
+  "theme_color": "#0c0806",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%23111111'/><rect x='24' y='24' width='464' height='464' fill='none' stroke='%23ffffff' stroke-width='16'/><text x='256' y='290' font-family='monospace' font-weight='900' font-size='190' fill='%23ffffff' text-anchor='middle'>P:D</text><text x='256' y='405' font-family='monospace' font-weight='700' font-size='40' letter-spacing='6' fill='%23ef4444' text-anchor='middle'>NOVA EDIÇÃO</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
